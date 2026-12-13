@@ -105,6 +105,16 @@ describe("fields that are left alone", () => {
   ])("rejects %s", (html) => {
     expect(createEditorAdapter(mount(html))).toBeNull();
   });
+  it("rejects a field whose wrapper names it sensitive", () => {
+    mount('<div aria-label="Password"><input type="text"></div>');
+    expect(createEditorAdapter(document.querySelector("input")!)).toBeNull();
+  });
+  it("leaves hidden content out of rich text", () => {
+    const root = mount(
+      '<div contenteditable="true">seen <span hidden>secret</span><span aria-hidden="true">also</span></div>',
+    );
+    expect(createEditorAdapter(root)!.getText()).toBe("seen \uFFFC\uFFFC");
+  });
   it("rejects a field labelled as sensitive", () => {
     mount('<label for="f">Security code</label><input id="f" type="text">');
     expect(createEditorAdapter(document.querySelector("input")!)).toBeNull();

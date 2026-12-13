@@ -2,6 +2,7 @@ import { isSensitiveHost } from "@clearwrite/core";
 import { readSettings, updateSettings } from "./storage";
 
 const SCRIPT_ID = "clearwrite-editor";
+const PENDING = "clearwrite.pendingEnable";
 
 export interface ActivePage {
   tabId: number;
@@ -52,10 +53,30 @@ export async function enableOrigin(page: ActivePage): Promise<void> {
     throw new Error(
       "ClearWrite stays off on sensitive websites like this one.",
     );
+  // Chrome may close the popup while its permission prompt is open. The
+  // service worker then finishes from this note when the grant arrives.
+  await chrome.storage.session.set({ [PENDING]: page });
   const granted = await chrome.permissions.request({
     origins: [`${page.origin}/*`],
   });
-  if (!granted) throw new Error("Site permission was not granted.");
+  if (!granted) {
+    await chrome.storage.session.remove(PENDING);
+    throw new Error("Site permission was not granted.");
+  }
+  await completeEnable(page);
+}
+
+/** Finishes an enable whose popup did not survive the permission prompt. */
+export async function completePendingEnable(
+  origins: readonly string[],
+): Promise<void> {
+  const page = (await chrome.storage.session.get(PENDING))[PENDING] as
+    ActivePage | undefined;
+  if (page && origins.includes(`${page.origin}/*`)) await completeEnable(page);
+}
+
+async function completeEnable(page: ActivePage): Promise<void> {
+  await chrome.storage.session.remove(PENDING);
   await updateSettings(chrome.storage.local, (settings) => ({
     enabledOrigins: [...new Set([...settings.enabledOrigins, page.origin])],
     disabledSites: settings.disabledSites.filter(

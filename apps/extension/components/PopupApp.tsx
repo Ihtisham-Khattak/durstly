@@ -82,6 +82,13 @@ export function PopupApp() {
         <p className="truncate text-xs text-stone-600 dark:text-stone-400">
           {page?.hostname ?? "ClearWrite cannot run on this page."}
         </p>
+        {page && !sensitive && !siteEnabled && (
+          <p className="text-xs leading-5 text-stone-600 dark:text-stone-400">
+            Enabling lets ClearWrite read the text fields you use on this site.
+            It checks them on your device; nothing goes to AI unless you set
+            that up.
+          </p>
+        )}
         {sensitive && (
           <p className="text-xs text-amber-800 dark:text-amber-300">
             ClearWrite stays off on sensitive websites like this one.

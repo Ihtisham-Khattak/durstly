@@ -21,13 +21,18 @@ function isSensitive(element: HTMLElement): boolean {
     "labels" in element
       ? Array.from((element as Field).labels ?? [], (l) => l.textContent)
       : [];
-  return [
-    element.getAttribute("name"),
-    element.id,
-    element.getAttribute("aria-label"),
-    element.getAttribute("placeholder"),
-    ...labels,
-  ].some((value) =>
+  // A wrapper often carries the label for a bare field.
+  const named = [element, element.parentElement].flatMap((node) =>
+    node
+      ? [
+          node.getAttribute("name"),
+          node.id,
+          node.getAttribute("aria-label"),
+          node.getAttribute("placeholder"),
+        ]
+      : [],
+  );
+  return [...named, ...labels].some((value) =>
     sensitiveWords.test(
       // "cardNumber" and "card_number" both read as "card number".
       (value ?? "")

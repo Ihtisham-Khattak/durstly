@@ -13,3 +13,5 @@ coverage/
 .playwright-mcp/
 
 apps/extension/public/dictionaries/
+apps/extension/public/THIRD_PARTY_NOTICES.txt
+apps/extension/public/LICENSE.txt

@@ -45,7 +45,9 @@ export class WritingService {
   private cooldownUntil = 0;
 
   constructor(
-    private readonly provider: AiProvider,
+    private readonly providerFor: (
+      id: ProviderConfig["provider"],
+    ) => AiProvider | undefined,
     private readonly reserveRequest: (dailyLimit: number) => Promise<void>,
     private readonly now: () => number = Date.now,
   ) {}
@@ -127,8 +129,14 @@ export class WritingService {
         variety: job.variety,
         timeoutMs: job.config.timeoutMs,
       });
+      const provider = this.providerFor(job.config.provider);
+      if (!provider)
+        throw new ProviderError(
+          "unknown",
+          "The selected provider is unavailable.",
+        );
       try {
-        return (await this.provider.generate(request, controller.signal)).text;
+        return (await provider.generate(request, controller.signal)).text;
       } catch (error) {
         if (error instanceof ProviderError && error.code === "rate_limited")
           this.cooldownUntil = this.now() + COOLDOWN_MS;

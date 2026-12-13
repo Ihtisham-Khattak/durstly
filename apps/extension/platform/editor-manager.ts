@@ -43,6 +43,8 @@ interface Editor {
   dirty: boolean;
   /** Revision whose local results are current, or -1 to check again. */
   checked: number;
+  /** Last selection seen while focus was in the page. */
+  selection: TextRange;
 }
 
 const dismissKey = (item: Suggestion) =>
@@ -74,6 +76,7 @@ export class EditorManager {
   private current: Editor | undefined;
   private overlay: Overlay | undefined;
   private observer: MutationObserver | undefined;
+  private resizes: ResizeObserver | undefined;
   private listeners: AbortController | undefined;
   private analyzeTimer = 0;
   private autoTimer = 0;
@@ -170,6 +173,7 @@ export class EditorManager {
     this.frame = 0;
     this.cancelRequests();
     this.observer?.disconnect();
+    this.resizes?.disconnect();
     this.overlay?.destroy();
     this.overlay = undefined;
     this.current = undefined;
@@ -224,6 +228,7 @@ export class EditorManager {
         typed: false,
         dirty: false,
         checked: -1,
+        selection: { start: 0, end: 0 },
       };
       this.editors.set(host, editor);
     }
@@ -261,12 +266,17 @@ export class EditorManager {
       subtree: true,
       characterData: true,
     });
+    // Also fires when the editor, or anything around it, stops being shown.
+    this.resizes?.disconnect();
+    this.resizes = new ResizeObserver(this.repaint);
+    this.resizes.observe(element);
   }
 
   private hide(): void {
     this.cancelRequests();
     clearTimeout(this.autoTimer);
     this.observer?.disconnect();
+    this.resizes?.disconnect();
     this.overlay?.setOpen(false);
     this.overlay?.show(false);
     this.current = undefined;
@@ -436,6 +446,7 @@ export class EditorManager {
     const { adapter } = editor;
     if (!adapter.element.isConnected) return this.hide();
     const bounds = adapter.element.getBoundingClientRect();
+    overlay.show(bounds.width > 0 && bounds.height > 0);
     const suggestions = this.visible(editor);
     const marks: Mark[] = [];
     // Positions are only meaningful while they describe the current text.
@@ -465,7 +476,7 @@ export class EditorManager {
             });
       });
     } else this.analyzeSoon(editor);
-    const selection = adapter.getSelection();
+    const selection = this.selectionOf(editor);
     const preview = editor.preview;
     overlay.position(bounds, marks);
     overlay.render({
@@ -501,6 +512,16 @@ export class EditorManager {
     return fixable.filter((_, index) => !safe[index]).map((s) => s.id);
   }
 
+  /**
+   * Typing in our panel moves the page's selection away from a rich editor, so
+   * the one the user made beforehand is used.
+   */
+  private selectionOf(editor: Editor): TextRange {
+    if (document.activeElement !== this.overlay?.host)
+      editor.selection = editor.adapter.getSelection();
+    return editor.selection;
+  }
+
   private cancel(requestId: string): void {
     if (requestId) void this.send({ type: "ai:cancel", requestId });
   }
@@ -522,7 +543,7 @@ export class EditorManager {
       return this.render();
     }
     this.sync(editor);
-    const selection = editor.adapter.getSelection();
+    const selection = this.selectionOf(editor);
     const range =
       selection.end > selection.start
         ? selection

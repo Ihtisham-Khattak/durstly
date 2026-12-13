@@ -42,7 +42,7 @@ function setup(
   const reserve = vi.fn(async () => undefined);
   let time = 0;
   const service = new WritingService(
-    { generate: spy } as unknown as AiProvider,
+    () => ({ generate: spy }) as unknown as AiProvider,
     reserve,
     () => time,
   );

@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Settings } from "@clearwrite/core";
+import { z } from "zod";
 import type { ExtensionState, Reply, Request } from "../platform/messages";
 import { updateSettings } from "../platform/storage";
+
+// Zod probes for eval, which the extension's CSP forbids; turn the probe off.
+z.config({ jitless: true });
 
 export async function send<T = null>(request: Request): Promise<T> {
   const reply = (await chrome.runtime.sendMessage(request)) as Reply<T>;

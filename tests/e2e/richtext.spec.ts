@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { GENERIC } from "./fixtures";
 import { expect, test } from "./harness";
 
@@ -42,7 +43,7 @@ test("composers created and removed by single-page navigation", async ({
   extension,
 }) => {
   const page = await extension.open(`${GENERIC}/spa`);
-  for (const _round of [1, 2]) {
+  for (let round = 0; round < 2; round++) {
     await page.locator("#open").click();
     await expect(badge(page)).toHaveText("1");
     await badge(page).click();
@@ -78,6 +79,42 @@ test("screenshots of the in-page assistant", async ({ extension }) => {
     await page.screenshot({
       path: test.info().outputPath(`overlay-preview-${scheme}.png`),
     });
+    const { violations } = await new AxeBuilder({ page })
+      .include("clearwrite-overlay")
+      .analyze();
+    expect(
+      violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`),
+    ).toEqual([]);
     await panel(page).getByRole("button", { name: "Discard" }).click();
   }
+});
+
+test("custom instruction keeps the rich-text selection", async ({
+  extension,
+}) => {
+  await extension.setUpAi();
+  await extension.reply("globe");
+  const page = await extension.open(`${GENERIC}/generic`);
+  await page.locator("#rich").click();
+  await page.locator("#rich b").selectText();
+  await badge(page).click();
+  const input = panel(page).getByLabel("Custom rewriting instruction");
+  await input.click();
+  await input.pressSequentially("use a synonym");
+  await expect(panel(page)).toContainText("selected text (5 characters)");
+  await input.press("Enter");
+  await expect(panel(page)).toContainText("Rewrite preview");
+  expect((await extension.completions()).map((c) => c.text)).toEqual(["wrold"]);
+  await panel(page).getByRole("button", { name: "Apply" }).click();
+  await expect(page.locator("#rich b")).toHaveText("globe");
+});
+
+test("a hidden editor takes its badge with it", async ({ extension }) => {
+  const page = await extension.open(`${GENERIC}/generic`);
+  await page.locator("#area").fill("teh");
+  await expect(badge(page)).toBeVisible();
+  await page
+    .locator("#area")
+    .evaluate((node: HTMLElement) => (node.style.display = "none"));
+  await expect(badge(page)).toBeHidden();
 });

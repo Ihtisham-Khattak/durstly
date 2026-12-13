@@ -1,6 +1,6 @@
 {
   "name": "@clearwrite/core",
-  "version": "0.1.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -13,5 +13,6 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
-  }
+  },
+  "license": "Apache-2.0"
 }

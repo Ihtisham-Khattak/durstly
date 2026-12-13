@@ -94,7 +94,10 @@ function setup(
     hasPermission: async (origin) => granted.includes(origin),
     removePermission: async () => undefined,
     provider,
-    writing: new WritingService(provider, async () => undefined),
+    writing: new WritingService(
+      () => provider,
+      async () => undefined,
+    ),
     analyze,
     openOptions: async () => undefined,
   });

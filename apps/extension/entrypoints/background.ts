@@ -1,12 +1,22 @@
 import { defineBackground } from "wxt/utils/define-background";
-import { ProviderError } from "@clearwrite/core";
+import {
+  ProviderError,
+  ProviderRegistry,
+  registerProvider,
+} from "@clearwrite/core";
+import { z } from "zod";
 import { createLocalAnalyzer } from "../platform/local-analysis";
 import type { BackgroundEvent, Command } from "../platform/messages";
 import { createRouter } from "../platform/router";
-import { syncContentScripts } from "../platform/site-access";
+import {
+  completePendingEnable,
+  syncContentScripts,
+} from "../platform/site-access";
 import { KEYS, updateSettings } from "../platform/storage";
 import { WritingService } from "../platform/writing-service";
 import { OpenRouterProvider } from "../providers/openrouter";
+
+z.config({ jitless: true });
 
 export default defineBackground(() => {
   const provider = new OpenRouterProvider(async () => {
@@ -19,6 +29,8 @@ export default defineBackground(() => {
     ];
     return typeof session === "string" ? session : undefined;
   });
+
+  registerProvider(provider);
 
   let budgetQueue: Promise<unknown> = Promise.resolve();
   const reserveRequest = (limit: number): Promise<void> => {
@@ -41,7 +53,10 @@ export default defineBackground(() => {
     return next;
   };
 
-  const writing = new WritingService(provider, reserveRequest);
+  const writing = new WritingService(
+    (id) => ProviderRegistry.get(id),
+    reserveRequest,
+  );
   const file = async (path: string) =>
     (await fetch(chrome.runtime.getURL(path))).text();
   const route = createRouter({
@@ -104,5 +119,8 @@ export default defineBackground(() => {
     void syncContentScripts();
     if (reason === "install") void chrome.runtime.openOptionsPage();
   });
+  chrome.permissions.onAdded.addListener(
+    (added) => void completePendingEnable(added.origins ?? []),
+  );
   chrome.permissions.onRemoved.addListener(() => void syncContentScripts());
 });

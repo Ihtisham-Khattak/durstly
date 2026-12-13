@@ -33,6 +33,9 @@ const opaque = [
   "input",
   "select",
   "button",
+  // Hidden content is never read into what may be sent.
+  "[hidden]",
+  "[aria-hidden=true]",
 ];
 
 const generic: SiteProfile = {

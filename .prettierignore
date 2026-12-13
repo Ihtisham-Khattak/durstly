@@ -3,3 +3,5 @@ node_modules/
 .output/
 .wxt/
 apps/extension/public/dictionaries/
+apps/extension/public/THIRD_PARTY_NOTICES.txt
+test-results/

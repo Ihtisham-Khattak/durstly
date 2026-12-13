@@ -4,11 +4,12 @@ export default defineConfig({
   modules: ["@wxt-dev/module-react"],
   // Explicit imports only: auto-imports pulled UI code into the page script.
   imports: false,
+  zip: { artifactTemplate: "clearwrite-{{version}}-{{browser}}.zip" },
   manifest: {
     name: "ClearWrite",
     description:
-      "A privacy-conscious writing assistant, built around your own AI key.",
-    version: "1.0.0",
+      "Spelling and grammar checks on your device, with optional AI rewriting using your own OpenRouter key.",
+    version: "0.9.0",
     minimum_chrome_version: "120",
     permissions: ["storage", "activeTab", "scripting"],
     optional_host_permissions: ["http://*/*", "https://*/*"],
