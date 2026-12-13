@@ -1,0 +1,50 @@
+{
+  "name": "clearwrite",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @clearwrite/extension dev",
+    "build": "pnpm --filter @clearwrite/extension build",
+    "build:production": "pnpm --filter @clearwrite/extension build",
+    "zip": "pnpm --filter @clearwrite/extension zip",
+    "typecheck": "pnpm -r typecheck && tsc -p tests/tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "pnpm build && playwright test",
+    "icons": "node apps/extension/scripts/render-icons.mjs",
+    "build:dev": "pnpm --filter @clearwrite/extension build:dev"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@lexical/history": "^0.54.0",
+    "@lexical/rich-text": "^0.54.0",
+    "@playwright/test": "^1.55.0",
+    "@types/chrome": "^0.0.287",
+    "@types/node": "^24",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "jsdom": "^26.1.0",
+    "lexical": "^0.54.0",
+    "prettier": "^3.6.2",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-schema-basic": "^1.2.5",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.44.3",
+    "quill": "^2",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  },
+  "type": "module"
+}

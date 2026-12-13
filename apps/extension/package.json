@@ -1,0 +1,37 @@
+{
+  "name": "@clearwrite/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm copy:dictionary && wxt",
+    "build": "pnpm copy:dictionary && wxt build",
+    "zip": "wxt zip",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:dev": "pnpm copy:dictionary && wxt build --mode development",
+    "copy:dictionary": "node scripts/copy-dictionary.mjs"
+  },
+  "dependencies": {
+    "@clearwrite/core": "workspace:*",
+    "@radix-ui/react-popover": "^1.1.15",
+    "dictionary-en": "^4.0.0",
+    "dictionary-en-gb": "^3",
+    "lucide-react": "^0.468.0",
+    "nspell": "^2.1.5",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "tailwindcss": "^3.4.17",
+    "zod": "^4.1.5",
+    "zustand": "^5.0.8"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.287",
+    "@types/nspell": "^2.1.6",
+    "@types/react": "^19.1.13",
+    "@types/react-dom": "^19.1.9",
+    "@wxt-dev/module-react": "^1.2.2",
+    "autoprefixer": "^10.4.21",
+    "postcss": "^8.5.6",
+    "wxt": "^0.20.6"
+  }
+}

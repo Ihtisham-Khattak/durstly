@@ -1,0 +1,63 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cw-canvas: #faf9f6;
+  --cw-surface: #ffffff;
+  --cw-ink: #1c1917;
+  --cw-muted: #78716c;
+  --cw-border: #e7e5e4;
+  --cw-brand: #047857;
+  --cw-success: #15803d;
+  --cw-warning: #b45309;
+  --cw-danger: #be123c;
+  --cw-info: #0369a1;
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  min-width: 360px;
+  background: #faf9f6;
+}
+
+.dark body {
+  background: #0c0a09;
+}
+
+::selection {
+  background: rgb(167 243 208 / 0.75);
+  color: #022c22;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

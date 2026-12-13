@@ -1,0 +1,15 @@
+node_modules/
+.pnpm-store/
+.output/
+.wxt/
+dist/
+playwright-report/
+test-results/
+coverage/
+.env
+.env.*
+!.env.example
+.DS_Store
+.playwright-mcp/
+
+apps/extension/public/dictionaries/

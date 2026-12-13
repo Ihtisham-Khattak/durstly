@@ -1,0 +1,157 @@
+import {
+  ProviderError,
+  WRITING_PROMPT_VERSION,
+  buildWritingRequest,
+  parseGrammarIssues,
+  parseRewrite,
+  type AiProvider,
+  type EnglishVariety,
+  type ProviderConfig,
+  type WritingAction,
+} from "@clearwrite/core";
+import type { WritingData } from "./messages";
+
+const CACHE_LIMIT = 30;
+const COOLDOWN_MS = 60_000;
+
+export interface WritingJob {
+  /** Scopes cancellation: one tab cannot cancel another's request. */
+  owner: string;
+  requestId: string;
+  action: WritingAction;
+  text: string;
+  editorId: string;
+  revision: number;
+  custom?: string | undefined;
+  variety: EnglishVariety;
+  config: ProviderConfig;
+  automatic?: boolean | undefined;
+  /** False keeps the result out of the in-memory cache (incognito). */
+  remember: boolean;
+}
+
+interface Shared {
+  controller: AbortController;
+  waiters: number;
+  result: Promise<string>;
+}
+
+const cancelled = () => new ProviderError("cancelled", "Request cancelled.");
+
+export class WritingService {
+  private readonly cache = new Map<string, string>();
+  private readonly shared = new Map<string, Shared>();
+  private readonly running = new Map<string, AbortController>();
+  private cooldownUntil = 0;
+
+  constructor(
+    private readonly provider: AiProvider,
+    private readonly reserveRequest: (dailyLimit: number) => Promise<void>,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  async run(job: WritingJob): Promise<WritingData> {
+    if (job.automatic && this.now() < this.cooldownUntil)
+      throw new ProviderError(
+        "rate_limited",
+        "Automatic checks are paused after a rate limit. They resume shortly.",
+      );
+    const interpret = (raw: string): WritingData => {
+      if (job.action === "grammar")
+        return {
+          suggestions: parseGrammarIssues(
+            raw,
+            job.text,
+            job.editorId,
+            job.revision,
+          ),
+        };
+      return { ...parseRewrite(raw, job.text) };
+    };
+    const key = JSON.stringify([
+      WRITING_PROMPT_VERSION,
+      job.action,
+      job.config.modelId,
+      job.config.freeOnly,
+      job.variety,
+      job.custom ?? "",
+      job.text,
+    ]);
+    const hit = this.cache.get(key);
+    if (hit !== undefined) return interpret(hit);
+
+    const slot = `${job.owner}\n${job.requestId}`;
+    const controller = new AbortController();
+    this.running.set(slot, controller);
+    const shared = this.shared.get(key) ?? this.start(key, job);
+    shared.waiters++;
+    try {
+      const raw = await Promise.race([
+        shared.result,
+        new Promise<never>((_resolve, reject) => {
+          if (controller.signal.aborted) reject(cancelled());
+          controller.signal.addEventListener("abort", () =>
+            reject(cancelled()),
+          );
+        }),
+      ]);
+      // Interpreting first means unreadable output is never cached.
+      const data = interpret(raw);
+      if (job.remember) {
+        this.cache.set(key, raw);
+        if (this.cache.size > CACHE_LIMIT)
+          this.cache.delete(this.cache.keys().next().value!);
+      }
+      return data;
+    } finally {
+      this.running.delete(slot);
+      // The network request stops only when nobody is waiting for it.
+      if (--shared.waiters === 0) {
+        shared.controller.abort();
+        if (this.shared.get(key) === shared) this.shared.delete(key);
+      }
+    }
+  }
+
+  private start(key: string, job: WritingJob): Shared {
+    const controller = new AbortController();
+    const result = (async () => {
+      await this.reserveRequest(job.config.dailyRequestBudget);
+      if (controller.signal.aborted) throw cancelled();
+      const request = buildWritingRequest({
+        action: job.action,
+        text: job.text,
+        modelId: job.config.modelId,
+        freeOnly: job.config.freeOnly,
+        custom: job.custom,
+        variety: job.variety,
+        timeoutMs: job.config.timeoutMs,
+      });
+      try {
+        return (await this.provider.generate(request, controller.signal)).text;
+      } catch (error) {
+        if (error instanceof ProviderError && error.code === "rate_limited")
+          this.cooldownUntil = this.now() + COOLDOWN_MS;
+        throw error;
+      }
+    })();
+    result.catch(() => undefined);
+    const shared = { controller, waiters: 0, result };
+    this.shared.set(key, shared);
+    return shared;
+  }
+
+  cancel(owner: string, requestId: string): void {
+    this.running.get(`${owner}\n${requestId}`)?.abort();
+  }
+
+  cancelAll(): void {
+    for (const controller of this.running.values()) controller.abort();
+  }
+
+  reset(): void {
+    this.cancelAll();
+    this.cache.clear();
+    this.cooldownUntil = 0;
+  }
+}
