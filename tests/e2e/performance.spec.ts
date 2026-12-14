@@ -113,9 +113,7 @@ test("measure typing, analysis and dictionary loading", async ({
     const without = await typingCost(plain, selector);
     const page = await extension.open(`${GENERIC}/generic`);
     const withIt = await typingCost(page, selector);
-    await expect(
-      page.getByRole("button", { name: /^ClearWrite:/ }),
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Durstly:/ })).toBeVisible();
     report[name] = { without, with: withIt };
     await page.close();
   }

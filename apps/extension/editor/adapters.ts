@@ -1,4 +1,4 @@
-import { diffText } from "@clearwrite/core/diff";
+import { diffText } from "@durstly/core/diff";
 import { fieldRects } from "./geometry";
 import { profileFor, type SiteProfile } from "./sites";
 import { buildTextMap, domRange, isPlainRun, offsetOf } from "./text-map";
@@ -78,7 +78,7 @@ export function isSupportedEditor(element: HTMLElement): boolean {
     element.getAttribute("role") === "combobox" ||
     element.getAttribute("spellcheck") === "false" ||
     element.closest(
-      `[hidden],[inert],[aria-hidden=true],[data-clearwrite=off],pre,code,${CODE_EDITORS}`,
+      `[hidden],[inert],[aria-hidden=true],[data-durstly=off],pre,code,${CODE_EDITORS}`,
     )
   )
     return false;

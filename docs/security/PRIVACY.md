@@ -2,7 +2,7 @@
 
 ## Phase 04 behavior
 
-Offline spelling and deterministic rules run locally and do not require an API key. AI features are optional and require the user to configure OpenRouter, select a model, grant the OpenRouter host permission, and accept the cloud-text disclosure. AI requests are made by the MV3 service worker directly to OpenRouter over HTTPS. ClearWrite has no inference backend, analytics, or telemetry.
+Offline spelling and deterministic rules run locally and do not require an API key. AI features are optional and require the user to configure OpenRouter, select a model, grant the OpenRouter host permission, and accept the cloud-text disclosure. AI requests are made by the MV3 service worker directly to OpenRouter over HTTPS. Durstly has no inference backend, analytics, or telemetry.
 
 The extension requests optional host access for the current website only after the user enables that site. OpenRouter host access is requested from the settings page before testing the connection or loading models. The generated manifest has no always-on website host permission; optional HTTP/HTTPS patterns allow origin-by-origin site grants. Requests include only the active editor text for an explicit editor check, selected text for rewrite actions, or the cursor paragraph for opted-in automatic checking. The extension does not send entire webpages or unrelated page fields.
 

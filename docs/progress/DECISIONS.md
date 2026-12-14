@@ -71,3 +71,10 @@ Keep AI checks off by default. Require a disclosure acknowledgement, selected mo
 - The panel shows which model answered and the time taken. "Test speed" sends a
   fixed sample sentence and counts against the daily limit.
 - Not measured against the live service: the real speed gain is unverified.
+
+## Rename to Durstly (2026-12-14)
+
+- The product, packages, icon and docs use the name Durstly.
+- Storage keys (`clearwrite.*`) and the content script ID `clearwrite-editor`
+  keep the old name. Renaming them would orphan saved settings and API keys in
+  existing installs unless a migration moved them.

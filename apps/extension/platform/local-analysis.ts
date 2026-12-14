@@ -4,7 +4,7 @@ import {
   type Settings,
   type SpellChecker,
   type Suggestion,
-} from "@clearwrite/core";
+} from "@durstly/core";
 import nspell from "nspell";
 
 /** nspell suggestions are slow; cap new lookups per pass and remember them. */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { isSensitiveHost, type SiteSettings } from "@clearwrite/core";
+import { isSensitiveHost, type SiteSettings } from "@durstly/core";
 import { Settings2 } from "lucide-react";
 import {
   activePage,
@@ -48,7 +48,7 @@ export function PopupApp() {
       <header className="flex items-center justify-between px-1 pb-3">
         <h1 className="flex items-center gap-2.5 text-[15px] font-bold tracking-tight">
           <img src="/favicon.svg" alt="" className="h-8 w-8" />
-          ClearWrite
+          Durstly
         </h1>
         <Button
           variant="ghost"
@@ -80,18 +80,18 @@ export function PopupApp() {
           compact
         />
         <p className="truncate text-xs text-stone-600 dark:text-stone-400">
-          {page?.hostname ?? "ClearWrite cannot run on this page."}
+          {page?.hostname ?? "Durstly cannot run on this page."}
         </p>
         {page && !sensitive && !siteEnabled && (
           <p className="text-xs leading-5 text-stone-600 dark:text-stone-400">
-            Enabling lets ClearWrite read the text fields you use on this site.
-            It checks them on your device; nothing goes to AI unless you set
-            that up.
+            Enabling lets Durstly read the text fields you use on this site. It
+            checks them on your device; nothing goes to AI unless you set that
+            up.
           </p>
         )}
         {sensitive && (
           <p className="text-xs text-amber-800 dark:text-amber-300">
-            ClearWrite stays off on sensitive websites like this one.
+            Durstly stays off on sensitive websites like this one.
           </p>
         )}
         {error && (

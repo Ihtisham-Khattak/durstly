@@ -2,7 +2,7 @@
 
 ## Vision and users
 
-ClearWrite helps people write with confidence while keeping control of their text and AI costs. It is a free, open-source Chrome extension first, with architecture that can later support other browsers and desktop shells. Users include students, professionals, multilingual writers, and people who need clearer text. ClearWrite is an independent project and uses original branding.
+Durstly helps people write with confidence while keeping control of their text and AI costs. It is a free, open-source Chrome extension first, with architecture that can later support other browsers and desktop shells. Users include students, professionals, multilingual writers, and people who need clearer text. Durstly is an independent project and uses original branding.
 
 ## Product principles
 
@@ -19,7 +19,7 @@ ClearWrite helps people write with confidence while keeping control of their tex
 - Show individual correction choices and allow accepting or dismissing a suggestion.
 - Provide a user-invoked “fix all” action with preview/undo safeguards.
 - Rewrite selected text using OpenRouter and user-owned keys. Initial tones: professional, friendly, formal, concise. Actions: simplify, expand, shorten.
-- Support undo/redo for ClearWrite-applied edits where editor APIs allow it.
+- Support undo/redo for Durstly-applied edits where editor APIs allow it.
 - Maintain a personal dictionary, per-site exclusions, and configurable keyboard shortcuts.
 - Keep local spelling/grammar checks available offline; AI features unavailable offline with clear status.
 - Store settings and keys locally using Chrome Storage, with clear export/delete behavior and no telemetry by default.
@@ -41,7 +41,7 @@ ClearWrite helps people write with confidence while keeping control of their tex
 - FR-05: “Fix all” presents a reviewable batch and handles overlapping or stale ranges safely.
 - FR-06: Selection rewriting sends only the explicitly selected text after user invocation, plus the minimum prompt context required.
 - FR-07: Provider base URL, model, and credential are validated; credentials never enter page scripts or logs.
-- FR-08: Free and paid model availability is provider-catalog/configuration dependent, not guaranteed by ClearWrite.
+- FR-08: Free and paid model availability is provider-catalog/configuration dependent, not guaranteed by Durstly.
 - FR-09: Users can exclude individual sites and manage personal words and shortcuts.
 - FR-10: Settings persist across restarts and support reset.
 

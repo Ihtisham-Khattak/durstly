@@ -1,5 +1,5 @@
 {
-  "name": "clearwrite",
+  "name": "durstly",
   "version": "0.9.0",
   "private": true,
   "packageManager": "pnpm@9.15.0",
@@ -7,10 +7,10 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @clearwrite/extension dev",
-    "build": "pnpm --filter @clearwrite/extension build",
-    "build:production": "pnpm --filter @clearwrite/extension build",
-    "zip": "pnpm --filter @clearwrite/extension zip",
+    "dev": "pnpm --filter @durstly/extension dev",
+    "build": "pnpm --filter @durstly/extension build",
+    "build:production": "pnpm --filter @durstly/extension build",
+    "zip": "pnpm --filter @durstly/extension zip",
     "typecheck": "pnpm -r typecheck && tsc -p tests/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -19,8 +19,9 @@
     "test:watch": "vitest",
     "test:e2e": "pnpm build && playwright test",
     "icons": "node apps/extension/scripts/render-icons.mjs",
-    "build:dev": "pnpm --filter @clearwrite/extension build:dev",
-    "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build && playwright test"
+    "build:dev": "pnpm --filter @durstly/extension build:dev",
+    "verify": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build && playwright test",
+    "screenshots": "pnpm build && SHOTS=1 playwright test readme-shots"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

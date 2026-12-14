@@ -5,7 +5,7 @@ import {
   type ProviderConfig,
   type Settings,
   type Suggestion,
-} from "@clearwrite/core";
+} from "@durstly/core";
 import { z } from "zod";
 
 const requestId = z.string().min(1).max(100);

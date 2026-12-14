@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Settings } from "@clearwrite/core";
+import type { Settings } from "@durstly/core";
 import type { ExtensionState } from "../../platform/messages";
 import { Card, SectionTitle } from "../ui";
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Settings } from "@clearwrite/core";
+import type { Settings } from "@durstly/core";
 import { z } from "zod";
 import type { ExtensionState, Reply, Request } from "../platform/messages";
 import { updateSettings } from "../platform/storage";

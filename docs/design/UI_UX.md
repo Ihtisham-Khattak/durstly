@@ -1,4 +1,4 @@
-# ClearWrite design system and UI/UX
+# Durstly design system and UI/UX
 
 ## Principles
 
@@ -6,7 +6,7 @@
 - **User remains the editor:** suggestions can be reviewed, dismissed, or undone; rewrites are previews until explicitly accepted.
 - **Private by default:** local checks are the baseline; AI and site access are opt-in, contextual actions.
 - **Clear system status:** use concise labels, icons, and text alongside color for ready, offline, error, loading, and disabled states.
-- **Original identity:** ClearWrite uses a lowercase wordmark, a simple original “c” mark, warm paper surfaces, and evergreen accents. It does not reuse competitor branding, assets, or layout.
+- **Original identity:** Durstly uses a lowercase wordmark, a simple original “d” mark, warm paper surfaces, and evergreen accents. It does not reuse competitor branding, assets, or layout.
 
 ## Design tokens
 

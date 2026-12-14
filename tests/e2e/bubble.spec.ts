@@ -2,10 +2,9 @@ import { GENERIC } from "./fixtures";
 import { expect, test } from "./harness";
 
 type Page = import("@playwright/test").Page;
-const badge = (page: Page) =>
-  page.getByRole("button", { name: /^ClearWrite:/ });
+const badge = (page: Page) => page.getByRole("button", { name: /^Durstly:/ });
 const panel = (page: Page) =>
-  page.getByRole("dialog", { name: "ClearWrite writing assistant" });
+  page.getByRole("dialog", { name: "Durstly writing assistant" });
 const box = async (page: Page) => (await badge(page).boundingBox())!;
 
 async function start(page: Page): Promise<void> {

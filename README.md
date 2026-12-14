@@ -1,6 +1,6 @@
-# ClearWrite
+# Durstly
 
-ClearWrite is an open-source, privacy-conscious writing assistant project. It starts as a Chrome Manifest V3 extension and is designed for optional Bring Your Own Key (BYOK) AI assistance through OpenRouter. It has original branding and is not affiliated with Grammarly.
+Durstly is an open-source, privacy-conscious writing assistant project. It starts as a Chrome Manifest V3 extension and is designed for optional Bring Your Own Key (BYOK) AI assistance through OpenRouter. It has original branding and is not affiliated with Grammarly.
 
 ## Current phase
 

@@ -5,7 +5,7 @@ import {
   type Settings,
   type Theme,
   type Tone,
-} from "@clearwrite/core";
+} from "@durstly/core";
 import { disableOrigin, syncContentScripts } from "../../platform/site-access";
 import { send } from "../state";
 import { Button, Field, Select, TextInput, Toggle } from "../ui";
@@ -18,7 +18,7 @@ export function OverviewPage({ state, change, goTo }: PageProps) {
       done: settings.enabledOrigins.length > 0,
       title: "Enable a website",
       detail:
-        "Open a page, click the ClearWrite toolbar button and turn on “Enable on this website”. Access is granted one site at a time.",
+        "Open a page, click the Durstly toolbar button and turn on “Enable on this website”. Access is granted one site at a time.",
     },
     {
       done: key.present,
@@ -39,7 +39,7 @@ export function OverviewPage({ state, change, goTo }: PageProps) {
         <Toggle
           checked={settings.enabled}
           onChange={(enabled) => void change(() => ({ enabled }))}
-          label="Enable ClearWrite"
+          label="Enable Durstly"
           description="Pauses checking and AI on every website when off."
         />
       </Section>
@@ -257,7 +257,7 @@ export function DictionaryPage(props: PageProps) {
     <>
       <WordList
         title="Personal dictionary"
-        detail="Words ClearWrite should treat as correct."
+        detail="Words Durstly should treat as correct."
         list="personalDictionary"
         props={props}
       />
@@ -283,7 +283,7 @@ export function WebsitesPage({ state, change }: PageProps) {
   return (
     <Section
       title="Enabled websites"
-      detail="Add a site from the toolbar popup while you are on it. Banking, payment and password-manager sites on ClearWrite's short built-in list cannot be enabled."
+      detail="Add a site from the toolbar popup while you are on it. Banking, payment and password-manager sites on Durstly's short built-in list cannot be enabled."
     >
       {settings.enabledOrigins.length === 0 && (
         <p className={muted}>No websites are enabled.</p>
@@ -335,7 +335,7 @@ export function ShortcutsPage() {
   return (
     <Section
       title="Keyboard shortcuts"
-      detail="Chrome manages these, so ClearWrite never listens to your typing for them. Change or add them on Chrome's shortcuts page."
+      detail="Chrome manages these, so Durstly never listens to your typing for them. Change or add them on Chrome's shortcuts page."
     >
       <dl className="space-y-2">
         {commands
@@ -405,7 +405,7 @@ export function PrivacyPage({ refresh, notify }: PageProps) {
       <Section title="What stays on your device">
         <ul className="list-disc space-y-2 pl-5 text-sm leading-6">
           <li>Spelling and local rules run inside the extension.</li>
-          <li>ClearWrite has no server, analytics or telemetry.</li>
+          <li>Durstly has no server, analytics or telemetry.</li>
           <li>Your writing is not saved. A few AI replies stay in memory.</li>
           <li>
             Saved: your settings, word lists, website choices, a daily request
@@ -445,7 +445,7 @@ export function PrivacyPage({ refresh, notify }: PageProps) {
                   await syncContentScripts();
                   await refresh();
                   setConfirming(false);
-                  notify("All ClearWrite data was deleted.");
+                  notify("All Durstly data was deleted.");
                 })()
               }
             >
@@ -468,7 +468,7 @@ export function PrivacyPage({ refresh, notify }: PageProps) {
 export function AboutPage() {
   return (
     <>
-      <Section title="ClearWrite">
+      <Section title="Durstly">
         <p className="text-sm">
           Version {chrome.runtime.getManifest().version}. Open source under the
           Apache-2.0 licence. Not affiliated with any other writing product.

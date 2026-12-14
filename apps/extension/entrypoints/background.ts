@@ -3,7 +3,7 @@ import {
   ProviderError,
   ProviderRegistry,
   registerProvider,
-} from "@clearwrite/core";
+} from "@durstly/core";
 import { z } from "zod";
 import { createLocalAnalyzer } from "../platform/local-analysis";
 import type { BackgroundEvent, Command } from "../platform/messages";

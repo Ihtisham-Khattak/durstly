@@ -67,9 +67,7 @@ test("dictionary, theme and delete-all data controls work", async ({
   await page.getByRole("link", { name: "Privacy" }).click();
   await page.getByRole("button", { name: "Delete all data" }).click();
   await page.getByRole("button", { name: "Yes, delete everything" }).click();
-  await expect(
-    page.getByText("All ClearWrite data was deleted."),
-  ).toBeVisible();
+  await expect(page.getByText("All Durstly data was deleted.")).toBeVisible();
   expect(
     await extension.worker.evaluate(() => chrome.storage.local.get(null)),
   ).toEqual({});

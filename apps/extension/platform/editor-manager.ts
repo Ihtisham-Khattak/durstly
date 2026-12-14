@@ -1,6 +1,6 @@
-import type { Suggestion, WritingAction } from "@clearwrite/core";
+import type { Suggestion, WritingAction } from "@durstly/core";
 import { describeAnswer } from "./answer";
-import { relocateSuggestions } from "@clearwrite/core/relocate";
+import { relocateSuggestions } from "@durstly/core/relocate";
 import {
   createEditorAdapter,
   editsFor,
@@ -107,7 +107,7 @@ export class EditorManager {
       if (!chrome.runtime?.id) this.stop();
       return {
         ok: false,
-        error: "ClearWrite is unavailable. Reload the page.",
+        error: "Durstly is unavailable. Reload the page.",
       };
     }
   }
@@ -555,7 +555,7 @@ export class EditorManager {
     const editor = this.current;
     if (!editor || editor.requestId) return;
     if (!this.state?.ai.available) {
-      this.status = "Set up AI in ClearWrite settings first.";
+      this.status = "Set up AI in Durstly settings first.";
       return this.render();
     }
     this.sync(editor);

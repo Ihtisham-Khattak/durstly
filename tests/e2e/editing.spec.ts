@@ -2,9 +2,9 @@ import { GENERIC, GMAIL, SLACK } from "./fixtures";
 import { expect, test } from "./harness";
 
 const badge = (page: import("@playwright/test").Page) =>
-  page.getByRole("button", { name: /^ClearWrite:/ });
+  page.getByRole("button", { name: /^Durstly:/ });
 const panel = (page: import("@playwright/test").Page) =>
-  page.getByRole("dialog", { name: "ClearWrite writing assistant" });
+  page.getByRole("dialog", { name: "Durstly writing assistant" });
 
 test("textarea: local suggestion, apply, and native undo", async ({
   extension,
@@ -12,7 +12,7 @@ test("textarea: local suggestion, apply, and native undo", async ({
   const page = await extension.open(`${GENERIC}/generic`);
   await page.locator("#area").pressSequentially("Please send teh file.");
   await expect(badge(page)).toHaveText("1");
-  await expect(page.locator("clearwrite-overlay .mark")).toHaveCount(1);
+  await expect(page.locator("durstly-overlay .mark")).toHaveCount(1);
   await badge(page).click();
   await panel(page).getByRole("button", { name: "the", exact: true }).click();
   await expect(page.locator("#area")).toHaveValue("Please send the file.");

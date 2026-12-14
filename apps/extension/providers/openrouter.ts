@@ -6,7 +6,7 @@ import {
   type AiProvider,
   type GenerationRequest,
   type ModelMetadata,
-} from "@clearwrite/core";
+} from "@durstly/core";
 import { z } from "zod";
 
 const BASE = "https://openrouter.ai/api/v1";

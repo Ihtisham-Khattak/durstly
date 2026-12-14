@@ -4,16 +4,16 @@ export default defineConfig({
   modules: ["@wxt-dev/module-react"],
   // Explicit imports only: auto-imports pulled UI code into the page script.
   imports: false,
-  zip: { artifactTemplate: "clearwrite-{{version}}-{{browser}}.zip" },
+  zip: { artifactTemplate: "durstly-{{version}}-{{browser}}.zip" },
   manifest: {
-    name: "ClearWrite",
+    name: "Durstly",
     description:
       "Spelling and grammar checks on your device, with optional AI rewriting using your own OpenRouter key.",
     version: "0.9.0",
     minimum_chrome_version: "120",
     permissions: ["storage", "activeTab", "scripting"],
     optional_host_permissions: ["http://*/*", "https://*/*"],
-    action: { default_title: "Open ClearWrite" },
+    action: { default_title: "Open Durstly" },
     icons: {
       16: "icons/16.png",
       32: "icons/32.png",
@@ -37,7 +37,7 @@ export default defineConfig({
       },
       "toggle-extension": {
         suggested_key: { default: "Alt+Shift+O" },
-        description: "Turn ClearWrite on or off",
+        description: "Turn Durstly on or off",
       },
       "dismiss-suggestion": {
         description: "Dismiss the active suggestion",

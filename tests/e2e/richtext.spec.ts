@@ -3,10 +3,9 @@ import { GENERIC } from "./fixtures";
 import { expect, test } from "./harness";
 
 type Page = import("@playwright/test").Page;
-const badge = (page: Page) =>
-  page.getByRole("button", { name: /^ClearWrite:/ });
+const badge = (page: Page) => page.getByRole("button", { name: /^Durstly:/ });
 const panel = (page: Page) =>
-  page.getByRole("dialog", { name: "ClearWrite writing assistant" });
+  page.getByRole("dialog", { name: "Durstly writing assistant" });
 const model = (page: Page) =>
   page.evaluate(() =>
     (window as unknown as { modelText(): string }).modelText(),
@@ -55,7 +54,7 @@ test("composers created and removed by single-page navigation", async ({
     await page.locator("#close").click();
     await expect(badge(page)).toBeHidden();
   }
-  await expect(page.locator("clearwrite-overlay")).toHaveCount(1);
+  await expect(page.locator("durstly-overlay")).toHaveCount(1);
 });
 
 test("screenshots of the in-page assistant", async ({ extension }) => {
@@ -65,9 +64,7 @@ test("screenshots of the in-page assistant", async ({ extension }) => {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.locator("#area").fill("please send teh qustion today , thanks");
-    await expect(
-      page.locator("clearwrite-overlay .mark").first(),
-    ).toBeVisible();
+    await expect(page.locator("durstly-overlay .mark").first()).toBeVisible();
     if (!(await panel(page).isVisible())) await badge(page).click();
     await page.screenshot({
       path: test.info().outputPath(`overlay-${scheme}.png`),
@@ -80,7 +77,7 @@ test("screenshots of the in-page assistant", async ({ extension }) => {
       path: test.info().outputPath(`overlay-preview-${scheme}.png`),
     });
     const { violations } = await new AxeBuilder({ page })
-      .include("clearwrite-overlay")
+      .include("durstly-overlay")
       .analyze();
     expect(
       violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`),

@@ -103,7 +103,7 @@ function mockOpenRouter(): void {
     if (body.stream && parts) {
       const event = (choice: unknown) =>
         new TextEncoder().encode(
-          `data: ${JSON.stringify({ model: "test/stream", choices: [choice] })}\n\n`,
+          `data: ${JSON.stringify({ model: "demo/free-model", choices: [choice] })}\n\n`,
         );
       const stream = new ReadableStream({
         async start(controller) {

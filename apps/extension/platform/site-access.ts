@@ -1,4 +1,4 @@
-import { isSensitiveHost } from "@clearwrite/core";
+import { isSensitiveHost } from "@durstly/core";
 import { readSettings, updateSettings } from "./storage";
 
 const SCRIPT_ID = "clearwrite-editor";
@@ -50,9 +50,7 @@ export async function syncContentScripts(): Promise<void> {
 
 export async function enableOrigin(page: ActivePage): Promise<void> {
   if (isSensitiveHost(page.hostname))
-    throw new Error(
-      "ClearWrite stays off on sensitive websites like this one.",
-    );
+    throw new Error("Durstly stays off on sensitive websites like this one.");
   // Chrome may close the popup while its permission prompt is open. The
   // service worker then finishes from this note when the grant arrives.
   await chrome.storage.session.set({ [PENDING]: page });

@@ -57,7 +57,7 @@ export function OptionsApp() {
         <nav aria-label="Settings" className="shrink-0 sm:w-44">
           <div className="mb-4 flex items-center gap-2 font-bold">
             <img src="/favicon.svg" alt="" className="h-8 w-8" />
-            ClearWrite
+            Durstly
           </div>
           <ul className="flex flex-wrap gap-1 sm:flex-col">
             {pages.map((item) => (

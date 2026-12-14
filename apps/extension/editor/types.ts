@@ -1,4 +1,4 @@
-import type { TextEdit } from "@clearwrite/core/diff";
+import type { TextEdit } from "@durstly/core/diff";
 
 export type { TextEdit };
 export interface TextRange {

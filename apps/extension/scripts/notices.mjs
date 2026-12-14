@@ -61,7 +61,7 @@ for (const [name, parent] of shipped) {
     : `No licence file is included in this package. Declared licence: ${license}.`;
   sections.push(`${name} ${version} — ${license}\n\n${text.trim()}\n`);
 }
-const notices = `Third-party software and data distributed with ClearWrite.\n\n${sections.join(`\n${"=".repeat(72)}\n\n`)}`;
+const notices = `Third-party software and data distributed with Durstly.\n\n${sections.join(`\n${"=".repeat(72)}\n\n`)}`;
 await writeFile(join(extension, "public/THIRD_PARTY_NOTICES.txt"), notices);
 await copyFile(
   join(extension, "../../LICENSE"),

@@ -85,7 +85,7 @@ const sensitiveDomains = [
 ];
 
 /**
- * Sites ClearWrite refuses to run on. Deliberately short and not exhaustive:
+ * Sites Durstly refuses to run on. Deliberately short and not exhaustive:
  * field-level exclusion and per-site opt-in remain the main protections.
  */
 export function isSensitiveHost(hostname: string): boolean {

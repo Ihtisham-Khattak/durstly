@@ -1,7 +1,7 @@
 import nspell from "nspell";
 import aff from "../generated-dictionary/en.aff?raw";
 import dic from "../generated-dictionary/en.dic?raw";
-import type { SpellChecker } from "@clearwrite/core";
+import type { SpellChecker } from "@durstly/core";
 
 export function createSpellChecker(): SpellChecker {
   const checker = nspell({ aff, dic });

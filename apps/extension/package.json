@@ -1,5 +1,5 @@
 {
-  "name": "@clearwrite/extension",
+  "name": "@durstly/extension",
   "version": "0.9.0",
   "private": true,
   "type": "module",
@@ -12,7 +12,7 @@
     "copy:assets": "node scripts/copy-dictionary.mjs && node scripts/notices.mjs"
   },
   "dependencies": {
-    "@clearwrite/core": "workspace:*",
+    "@durstly/core": "workspace:*",
     "dictionary-en": "^4.0.0",
     "dictionary-en-gb": "^3",
     "lucide-react": "^0.468.0",

@@ -201,7 +201,7 @@ describe("message routing and credential isolation", () => {
       {},
       "not enabled",
     ],
-    ["ClearWrite is off", { settings: { enabled: false } }, {}, "not enabled"],
+    ["Durstly is off", { settings: { enabled: false } }, {}, "not enabled"],
   ])("sends nothing when %s", async (_name, options, extra, message) => {
     const { route, generate } = setup(options);
     expect(await route(write(extra), tab())).toMatchObject({

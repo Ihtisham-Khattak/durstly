@@ -24,7 +24,7 @@ addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)window.sends++
 addEventListener("submit",e=>{e.preventDefault();window.sends++},true);
 addEventListener("click",e=>{if(e.target.closest?.("[data-send]"))window.sends++},true);</script>`;
 
-export const GENERIC = "https://fixtures.clearwrite.test";
+export const GENERIC = "https://fixtures.durstly.test";
 export const SLACK = "https://app.slack.com";
 export const GMAIL = "https://mail.google.com";
 export const ORIGINS = [GENERIC, SLACK, GMAIL];

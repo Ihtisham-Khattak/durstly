@@ -1,10 +1,10 @@
-import { diffText } from "@clearwrite/core/diff";
+import { diffText } from "@durstly/core/diff";
 import type {
   BadgePosition,
   Suggestion,
   Theme,
   WritingAction,
-} from "@clearwrite/core";
+} from "@durstly/core";
 import { overlayStyles } from "./overlay-styles";
 
 export interface Preview {
@@ -98,7 +98,7 @@ function el<K extends keyof HTMLElementTagNameMap>(
 
 /** All in-page UI, inside one closed shadow root. Page text is never parsed. */
 export class Overlay {
-  readonly host = el("clearwrite-overlay" as "div");
+  readonly host = el("durstly-overlay" as "div");
   private readonly shadow: ShadowRoot;
   private readonly root = el("div", { class: "root" });
   private readonly marks = el("div");
@@ -106,7 +106,7 @@ export class Overlay {
   private readonly panel = el("section", {
     class: "panel hidden",
     role: "dialog",
-    "aria-label": "ClearWrite writing assistant",
+    "aria-label": "Durstly writing assistant",
   });
   private custom = "";
   private announced = "";
@@ -312,7 +312,7 @@ export class Overlay {
     this.badge.textContent = count ? String(Math.min(count, 99)) : "✓";
     this.badge.setAttribute(
       "aria-label",
-      `ClearWrite: ${count} suggestion${count === 1 ? "" : "s"}. ${this.isOpen ? "Close" : "Open"} assistant`,
+      `Durstly: ${count} suggestion${count === 1 ? "" : "s"}. ${this.isOpen ? "Close" : "Open"} assistant`,
     );
     const signature = JSON.stringify([view, view.suggestions.map((s) => s.id)]);
     // Rebuilding for nothing would steal focus from a control being used.
@@ -338,7 +338,7 @@ export class Overlay {
     const head = el(
       "div",
       { class: "head" },
-      el("h2", {}, `ClearWrite · ${count} suggestion${count === 1 ? "" : "s"}`),
+      el("h2", {}, `Durstly · ${count} suggestion${count === 1 ? "" : "s"}`),
       button("×", "close", () => this.actions.close(), {
         "aria-label": "Close assistant",
       }),

@@ -84,7 +84,7 @@ importers:
 
   apps/extension:
     dependencies:
-      "@clearwrite/core":
+      "@durstly/core":
         specifier: workspace:*
         version: link:../../packages/core
       dictionary-en:

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { describeAnswer } from "../../platform/answer";
 import type { AnswerMeta } from "../../platform/messages";
-import type { ModelMetadata, ProviderConfig } from "@clearwrite/core";
+import type { ModelMetadata, ProviderConfig } from "@durstly/core";
 import { errorText, send } from "../state";
 import { Button, Field, Select, Status, TextInput, Toggle } from "../ui";
 import { Section, linkStyle, muted, type PageProps } from "./shared";
@@ -215,7 +215,7 @@ export function ProviderPage({ state, refresh, notify }: PageProps) {
           checked={config.freeOnly}
           onChange={(freeOnly) => void save({ freeOnly })}
           label="Free models only"
-          description="Paid and unpriced models are blocked before anything is sent. ClearWrite never switches to a paid model for you."
+          description="Paid and unpriced models are blocked before anything is sent. Durstly never switches to a paid model for you."
         />
         <p className="text-sm">
           Selected:{" "}

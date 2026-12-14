@@ -12,8 +12,8 @@ test("capture 1280x800 listing screenshots", async ({ extension }) => {
   const page = await extension.open(`${GENERIC}/generic`);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.locator("#area").fill("please send teh qustion today , thanks");
-  await expect(page.locator("clearwrite-overlay .mark").first()).toBeVisible();
-  await page.getByRole("button", { name: /^ClearWrite:/ }).click();
+  await expect(page.locator("durstly-overlay .mark").first()).toBeVisible();
+  await page.getByRole("button", { name: /^Durstly:/ }).click();
   await page.screenshot({ path: out("1-suggestions") });
   await page.getByRole("button", { name: "Professional" }).click();
   await expect(page.getByRole("button", { name: "Apply" })).toBeVisible();

@@ -2,10 +2,9 @@ import { GENERIC, GMAIL, SLACK } from "./fixtures";
 import { expect, test } from "./harness";
 
 type Page = import("@playwright/test").Page;
-const badge = (page: Page) =>
-  page.getByRole("button", { name: /^ClearWrite:/ });
+const badge = (page: Page) => page.getByRole("button", { name: /^Durstly:/ });
 const panel = (page: Page) =>
-  page.getByRole("dialog", { name: "ClearWrite writing assistant" });
+  page.getByRole("dialog", { name: "Durstly writing assistant" });
 const select = (page: Page, selector: string) =>
   page.locator(selector).selectText();
 
@@ -203,7 +202,7 @@ test("turning the extension off removes the UI, and on restores it", async ({
       });
     }, enabled);
   await set(false);
-  await expect(page.locator("clearwrite-overlay")).toHaveCount(0);
+  await expect(page.locator("durstly-overlay")).toHaveCount(0);
   await set(true);
   await page.locator("#title").click();
   await page.locator("#area").click();
@@ -220,7 +219,7 @@ test("shortcut commands reach the focused editor", async ({ extension }) => {
   const send = (command: string) =>
     extension.worker.evaluate(async (name) => {
       const [tab] = await chrome.tabs.query({
-        url: "https://fixtures.clearwrite.test/*",
+        url: "https://fixtures.durstly.test/*",
       });
       await chrome.tabs.sendMessage(tab!.id!, {
         type: "command",
@@ -247,7 +246,7 @@ test("a rewrite appears as it streams, then shows who answered", async ({
   await expect(panel(page)).toContainText("Please send");
   await expect(panel(page)).toContainText("Waiting for the model");
   await expect(panel(page)).toContainText("Rewrite preview");
-  await expect(panel(page)).toContainText(/Answered by test\/stream in \d/);
+  await expect(panel(page)).toContainText(/Answered by demo\/free-model in \d/);
   await panel(page).getByRole("button", { name: "Apply" }).click();
   await expect(page.locator("#area")).toHaveValue("Please send the report.");
 });

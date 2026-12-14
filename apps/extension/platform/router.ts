@@ -7,7 +7,7 @@ import {
   type ProviderConfig,
   type Settings,
   type Suggestion,
-} from "@clearwrite/core";
+} from "@durstly/core";
 import {
   RequestSchema,
   type BackgroundEvent,
@@ -217,13 +217,13 @@ export function createRouter(deps: RouterDependencies) {
     const url = fromExtension ? undefined : pageUrl(sender);
     if (!fromExtension) {
       if (!url || !PAGE_REQUESTS.has(request.type))
-        return refuse("This action is available only in ClearWrite settings.");
+        return refuse("This action is available only in Durstly settings.");
       // state:get answers inactive pages so they can shut down.
       if (
         request.type !== "state:get" &&
         !(await siteIsActive(await readSettings(deps.local), url))
       )
-        return refuse("ClearWrite is not enabled for this website.");
+        return refuse("Durstly is not enabled for this website.");
     }
     switch (request.type) {
       case "state:get":

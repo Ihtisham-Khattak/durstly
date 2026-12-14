@@ -8,7 +8,7 @@ import {
   type EnglishVariety,
   type ProviderConfig,
   type WritingAction,
-} from "@clearwrite/core";
+} from "@durstly/core";
 import type { WritingData } from "./messages";
 
 const CACHE_LIMIT = 30;

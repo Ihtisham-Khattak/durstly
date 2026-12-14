@@ -1,4 +1,4 @@
-import { parseSettings, type Settings } from "@clearwrite/core";
+import { parseSettings, type Settings } from "@durstly/core";
 
 export const KEYS = {
   settings: "clearwrite.settings",
@@ -9,7 +9,7 @@ export const KEYS = {
   sessionKey: "clearwrite.openrouterSessionKey",
 } as const;
 
-/** The part of chrome.storage.StorageArea that ClearWrite relies on. */
+/** The part of chrome.storage.StorageArea that Durstly relies on. */
 export interface KeyValueStore {
   get(keys: string | string[]): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
