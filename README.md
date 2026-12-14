@@ -225,7 +225,7 @@ Good places to start:
 - **Design and accessibility:** make it easier for everyone to use
 - **Docs:** make this page and the guides clearer
 
-How to contribute:
+Read the [contributing guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). In short:
 
 1. [Open an issue](https://github.com/Ihtisham-Khattak/durstly/issues) to report a bug or discuss an idea.
 2. Fork the repository and create a branch.
