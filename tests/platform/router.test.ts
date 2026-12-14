@@ -235,6 +235,20 @@ describe("message routing and credential isolation", () => {
     await route(add, tab());
     expect(JSON.stringify(local.data)).toContain("private");
   });
+  it("saves a dragged bubble position only from an enabled page", async () => {
+    const { route, local } = setup();
+    const move = { type: "badge:move", position: { x: 0.25, y: 0.5 } };
+    expect((await route(move, tab("https://other.test/"))).ok).toBe(false);
+    expect((await route(move, tab())).ok).toBe(true);
+    expect(await route({ type: "state:get" }, tab())).toMatchObject({
+      data: { preferences: { badgePosition: { x: 0.25, y: 0.5 } } },
+    });
+    const off = { type: "badge:move", position: { x: 9, y: 0 } };
+    expect((await route(off, tab())).ok).toBe(false);
+    expect(local.data["clearwrite.settings"]).toMatchObject({
+      badgePosition: { x: 0.25, y: 0.5 },
+    });
+  });
   it("removing the key also turns automatic checking off", async () => {
     const { route, local } = setup({ ai: { automaticChecking: true } });
     await route({ type: "provider:remove-key" }, extensionPage);

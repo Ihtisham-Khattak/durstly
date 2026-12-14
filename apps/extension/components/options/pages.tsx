@@ -362,7 +362,7 @@ export function ShortcutsPage() {
   );
 }
 
-export function AppearancePage({ state, change }: PageProps) {
+export function AppearancePage({ state, change, notify }: PageProps) {
   return (
     <Section title="Appearance">
       <Field label="Theme">
@@ -379,6 +379,21 @@ export function AppearancePage({ state, change }: PageProps) {
           <option value="dark">Dark</option>
         </Select>
       </Field>
+      <p className={muted}>
+        Drag the round bubble on a web page to move it. It stays where you leave
+        it on every website.
+      </p>
+      <Button
+        variant="secondary"
+        disabled={state.settings.badgePosition === null}
+        onClick={() =>
+          void change(() => ({ badgePosition: null })).then(() =>
+            notify("Bubble position reset."),
+          )
+        }
+      >
+        Reset bubble position
+      </Button>
     </Section>
   );
 }

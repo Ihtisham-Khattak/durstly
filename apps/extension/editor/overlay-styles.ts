@@ -12,7 +12,9 @@ button:disabled{opacity:.5;cursor:default}
 .mark{position:fixed;height:6px;min-height:0;padding:0;border:0;border-radius:0;background:transparent;border-bottom:2px solid #c2410c}
 .mark[data-category=grammar]{border-bottom-color:#2563eb}
 .mark[data-category=punctuation],.mark[data-category=style]{border-bottom-color:#a16207}
-.badge{position:fixed;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:var(--accent);color:var(--on);border:2px solid var(--bg);box-shadow:0 2px 10px #0004;font-weight:700}
+.badge{position:fixed;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;background:var(--accent);color:var(--on);border:2px solid var(--bg);box-shadow:0 2px 10px #0004;font-weight:700;touch-action:none;user-select:none}
+.preview:empty{display:none}
+.badge[data-dragging=true]{cursor:grabbing;box-shadow:0 6px 18px #0006}
 .panel{pointer-events:auto;position:fixed;width:340px;max-width:calc(100vw - 16px);max-height:min(470px,calc(100vh - 16px));overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px #0004;padding:12px;overscroll-behavior:contain}
 .head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 h2,h3{font:600 13px/1.4 system-ui,sans-serif;margin:0}

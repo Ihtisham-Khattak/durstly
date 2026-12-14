@@ -10,6 +10,7 @@ import {
 } from "@clearwrite/core";
 import {
   RequestSchema,
+  type BackgroundEvent,
   type ExtensionState,
   type PageState,
   type Reply,
@@ -46,7 +47,14 @@ export interface RouterDependencies {
     settings: Settings,
   ): Promise<Suggestion[]>;
   openOptions(): Promise<unknown>;
+  /** Pushes a partial rewrite to the tab that asked for it. */
+  progress?(tabId: number, event: BackgroundEvent): void;
 }
+
+const PROGRESS_INTERVAL_MS = 100;
+/** Fixed text for timing a model; no page or user text is involved. */
+const SPEED_TEST_TEXT =
+  "hi team, i has finished the report and will sends it to you tomorow.";
 
 const refuse = (error: string): Reply => ({ ok: false, error });
 const done = (data: unknown = null): Reply => ({ ok: true, data });
@@ -54,6 +62,7 @@ const PAGE_REQUESTS = new Set<Request["type"]>([
   "state:get",
   "words:add",
   "rules:disable",
+  "badge:move",
   "local:analyze",
   "ai:writing",
   "ai:cancel",
@@ -130,6 +139,7 @@ export function createRouter(deps: RouterDependencies) {
         defaultTone: settings.defaultTone,
         customInstruction: active ? settings.customInstruction : "",
         theme: settings.theme,
+        badgePosition: settings.badgePosition,
       },
       ai: {
         available,
@@ -171,8 +181,19 @@ export function createRouter(deps: RouterDependencies) {
       return refuse(
         "This text appears to contain a payment card number, so it was not sent.",
       );
+    let sent = 0;
+    const onText = (text: string) => {
+      if (Date.now() - sent < PROGRESS_INTERVAL_MS) return;
+      sent = Date.now();
+      deps.progress?.(sender.tab!.id!, {
+        type: "ai:progress",
+        requestId: request.requestId,
+        text,
+      });
+    };
     return done(
       await deps.writing.run({
+        onText,
         owner: String(sender.tab!.id),
         requestId: request.requestId,
         action: request.action,
@@ -223,6 +244,11 @@ export function createRouter(deps: RouterDependencies) {
           ],
         }));
         return done();
+      case "badge:move":
+        await updateSettings(deps.local, () => ({
+          badgePosition: request.position,
+        }));
+        return done();
       case "local:analyze":
         return done({
           suggestions: await deps.analyze(
@@ -269,6 +295,24 @@ export function createRouter(deps: RouterDependencies) {
         await deps.local.set({ [KEYS.ai]: request.config });
         if (!request.config.cloudConsentAt) deps.writing.cancelAll();
         return done();
+      case "provider:speed-test": {
+        const ai = await config();
+        if (!ai?.modelId) return refuse("Choose an AI model first.");
+        if (!(await deps.hasPermission(OPENROUTER_ORIGIN)))
+          return refuse("OpenRouter network access was not granted.");
+        const { meta } = await deps.writing.run({
+          owner: "settings",
+          requestId: "speed-test",
+          action: "fix",
+          text: SPEED_TEST_TEXT,
+          editorId: "speed-test",
+          revision: 0,
+          variety: (await readSettings(deps.local)).variety,
+          config: ai,
+          remember: false,
+        });
+        return done(meta);
+      }
       case "provider:test":
       case "provider:models":
         if (!(await deps.hasPermission(OPENROUTER_ORIGIN)))
@@ -276,7 +320,7 @@ export function createRouter(deps: RouterDependencies) {
         return done(
           request.type === "provider:test"
             ? await deps.provider.testConnection()
-            : await deps.provider.listModels(),
+            : await deps.provider.listModels(undefined, 0),
         );
       case "data:clear":
         deps.writing.reset();

@@ -14,7 +14,10 @@ const BASE = "https://openrouter.ai/api/v1";
 export const FREE_ROUTER_ID = "openrouter/free";
 const MAX_ATTEMPTS = 3;
 const MAX_RETRY_DELAY_MS = 8_000;
-const CATALOG_TTL_MS = 10 * 60_000;
+const CATALOG_TTL_MS = 60 * 60_000;
+const MAX_OUTPUT_CHARS = 50_000;
+/** Request fields that only tune the answer, dropped if a model rejects them. */
+const OPTIONAL_FIELDS = ["response_format", "reasoning", "provider"];
 
 const ModelSchema = z.object({
   id: z.string().min(1),
@@ -23,6 +26,13 @@ const ModelSchema = z.object({
   context_length: z.number().nullish(),
   pricing: z.object({ prompt: z.string(), completion: z.string() }),
   supported_parameters: z.array(z.string()).nullish(),
+  reasoning: z
+    .object({
+      supported_efforts: z.array(z.string()).nullish(),
+      mandatory: z.boolean().nullish(),
+    })
+    .nullish()
+    .catch(undefined),
   architecture: z
     .object({
       input_modalities: z.array(z.string()).nullish(),
@@ -51,6 +61,28 @@ const CompletionSchema = z.object({
     })
     .nullish(),
 });
+const ChunkSchema = z.object({
+  model: z.string().optional(),
+  error: z.object({ code: z.coerce.number().catch(0) }).nullish(),
+  choices: z
+    .array(
+      z.object({
+        finish_reason: z.string().nullish(),
+        delta: z.object({ content: z.string().nullish() }).nullish(),
+      }),
+    )
+    .nullish(),
+  usage: CompletionSchema.shape.usage,
+});
+const CatalogSchema = z.object({
+  fetchedAt: z.number(),
+  models: z.array(ModelMetadataSchema).min(1),
+});
+/** Keeps the model list across service worker restarts. */
+export interface CatalogStore {
+  load(): Promise<unknown>;
+  save(catalog: z.infer<typeof CatalogSchema>): Promise<void>;
+}
 const KeySchema = z.object({
   data: z.object({
     label: z.string().nullish(),
@@ -152,6 +184,81 @@ function wait(milliseconds: number, signal: AbortSignal): Promise<void> {
   });
 }
 
+function parseChunk(data: string): z.infer<typeof ChunkSchema> {
+  try {
+    return ChunkSchema.parse(JSON.parse(data));
+  } catch {
+    throw invalidResponse("stream");
+  }
+}
+
+/** Reads server-sent events into the shape of a non-streamed completion. */
+async function readStream(
+  body: ReadableStream<Uint8Array>,
+  onText: (text: string) => void,
+): Promise<unknown> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let pending = "";
+  let content = "";
+  let finish: string | undefined;
+  let model: string | undefined;
+  let usage: z.infer<typeof ChunkSchema>["usage"];
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      pending += decoder.decode(value, { stream: !done });
+      const lines = pending.split("\n");
+      pending = done ? "" : lines.pop()!;
+      for (const line of lines) {
+        // Lines starting with ":" are keep-alive comments.
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (data === "[DONE]") continue;
+        const chunk = parseChunk(data);
+        if (chunk.error) throw errorForStatus(chunk.error.code);
+        model = chunk.model ?? model;
+        usage = chunk.usage ?? usage;
+        const choice = chunk.choices?.[0];
+        finish = choice?.finish_reason ?? finish;
+        if (!choice?.delta?.content) continue;
+        content += choice.delta.content;
+        if (content.length > MAX_OUTPUT_CHARS) throw invalidResponse("stream");
+        onText(content);
+      }
+      if (done) break;
+    }
+  } finally {
+    void reader.cancel().catch(() => undefined);
+  }
+  // Without a finish reason the text may be partial, so it is never used.
+  if (!finish)
+    throw new ProviderError(
+      "network",
+      "The answer was cut off before it finished. Try again.",
+      true,
+    );
+  return {
+    model,
+    usage,
+    choices: [{ finish_reason: finish, message: { content } }],
+  };
+}
+
+/** The least "thinking" a model allows: rewriting needs little of it. */
+function reasoningFor(model: ModelMetadata): { effort: string } | undefined {
+  // The router reports no options; models ignore fields they do not know.
+  if (model.id === FREE_ROUTER_ID) return { effort: "low" };
+  const info = model.reasoning;
+  if (info?.efforts === undefined) return undefined;
+  const effort = ["none", "minimal", "low"].find(
+    (item) =>
+      !(item === "none" && info.mandatory) &&
+      (info.efforts === null || info.efforts?.includes(item)),
+  );
+  return effort ? { effort } : undefined;
+}
+
 function toModel(raw: unknown): ModelMetadata | undefined {
   const parsed = ModelSchema.safeParse(raw);
   if (!parsed.success) return undefined;
@@ -176,6 +283,16 @@ function toModel(raw: unknown): ModelMetadata | undefined {
       streaming: model.supported_parameters?.includes("stream") ?? false,
       textInput: model.architecture?.input_modalities?.includes("text") ?? true,
     },
+    ...(model.reasoning
+      ? {
+          reasoning: {
+            mandatory: model.reasoning.mandatory ?? false,
+            ...(model.reasoning.supported_efforts !== undefined
+              ? { efforts: model.reasoning.supported_efforts }
+              : {}),
+          },
+        }
+      : {}),
   });
 }
 
@@ -190,6 +307,7 @@ export class OpenRouterProvider implements AiProvider {
     private readonly fetcher: typeof fetch = (input, init) =>
       fetch(input, init),
     private readonly defaultTimeoutMs = 45_000,
+    private readonly store?: CatalogStore,
   ) {}
 
   private async requestJson(
@@ -197,6 +315,7 @@ export class OpenRouterProvider implements AiProvider {
     init: { method: "GET" | "POST"; body?: string },
     caller?: AbortSignal,
     timeoutMs = this.defaultTimeoutMs,
+    onText?: (text: string) => void,
   ): Promise<unknown> {
     const key = await this.getKey();
     if (!key)
@@ -262,9 +381,15 @@ export class OpenRouterProvider implements AiProvider {
       }
       let body: unknown;
       try {
-        body = await response.json();
-      } catch {
+        body =
+          onText &&
+          response.body &&
+          response.headers.get("Content-Type")?.includes("text/event-stream")
+            ? await readStream(response.body, onText)
+            : await response.json();
+      } catch (error) {
         throwIfAborted();
+        if (error instanceof ProviderError) throw error;
         throw invalidResponse("response");
       }
       // Failures after processing starts arrive with status 200.
@@ -274,12 +399,22 @@ export class OpenRouterProvider implements AiProvider {
     }
   }
 
-  async listModels(signal?: AbortSignal): Promise<ModelMetadata[]> {
-    if (
-      this.catalog.length &&
-      Date.now() - this.catalogFetchedAt < CATALOG_TTL_MS
-    )
-      return this.catalog;
+  async listModels(
+    signal?: AbortSignal,
+    maxAgeMs = CATALOG_TTL_MS,
+  ): Promise<ModelMetadata[]> {
+    const fresh = () =>
+      this.catalog.length > 0 && Date.now() - this.catalogFetchedAt < maxAgeMs;
+    if (!fresh() && this.store) {
+      const saved = CatalogSchema.safeParse(
+        await this.store.load().catch(() => undefined),
+      );
+      if (saved.success && saved.data.fetchedAt > this.catalogFetchedAt) {
+        this.catalog = saved.data.models;
+        this.catalogFetchedAt = saved.data.fetchedAt;
+      }
+    }
+    if (fresh()) return this.catalog;
     const parsed = ModelListSchema.safeParse(
       await this.requestJson(
         "/models?output_modalities=text",
@@ -293,6 +428,10 @@ export class OpenRouterProvider implements AiProvider {
     if (!models.length) throw invalidResponse("model list");
     this.catalog = models;
     this.catalogFetchedAt = Date.now();
+    // Saving is only a speed-up: a failure must not fail the request.
+    await this.store
+      ?.save({ fetchedAt: this.catalogFetchedAt, models })
+      .catch(() => undefined);
     return models;
   }
 
@@ -310,7 +449,11 @@ export class OpenRouterProvider implements AiProvider {
     };
   }
 
-  async generate(request: GenerationRequest, signal?: AbortSignal) {
+  async generate(
+    request: GenerationRequest,
+    signal?: AbortSignal,
+    onText?: (text: string) => void,
+  ) {
     const validated = GenerationRequestSchema.parse(request);
     const selected = (await this.listModels(signal)).find(
       (item) => item.id === validated.modelId,
@@ -338,27 +481,32 @@ export class OpenRouterProvider implements AiProvider {
       ],
       max_tokens: validated.maxOutputTokens,
       temperature: validated.temperature,
-      stream: false,
+      stream: Boolean(onText),
     };
     if (validated.jsonMode && selected.capabilities.structuredOutput)
       body.response_format = { type: "json_object" };
+    const reasoning = reasoningFor(selected);
+    if (reasoning) body.reasoning = reasoning;
+    // Only where it costs nothing: for paid models it could pick a dearer host.
+    if (selected.free) body.provider = { sort: "latency" };
     const send = () =>
       this.requestJson(
         "/chat/completions",
         { method: "POST", body: JSON.stringify(body) },
         signal,
         validated.timeoutMs,
+        onText,
       );
     let raw: unknown;
     try {
       raw = await send();
     } catch (error) {
-      const rejectedFormat =
+      const rejectedOption =
         error instanceof ProviderError &&
         error.code === "unsupported_capability" &&
-        "response_format" in body;
-      if (!rejectedFormat) throw error;
-      delete body.response_format;
+        OPTIONAL_FIELDS.some((field) => field in body);
+      if (!rejectedOption) throw error;
+      for (const field of OPTIONAL_FIELDS) delete body[field];
       raw = await send();
     }
     const parsed = CompletionSchema.safeParse(raw);

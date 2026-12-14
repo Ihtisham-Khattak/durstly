@@ -28,18 +28,26 @@ export interface WritingJob {
   automatic?: boolean | undefined;
   /** False keeps the result out of the in-memory cache (incognito). */
   remember: boolean;
+  /** Receives a rewrite as it arrives. Grammar results are not streamed. */
+  onText?: ((text: string) => void) | undefined;
+}
+
+interface Answer {
+  text: string;
+  model: string;
 }
 
 interface Shared {
   controller: AbortController;
   waiters: number;
-  result: Promise<string>;
+  listeners: Set<(text: string) => void>;
+  result: Promise<Answer>;
 }
 
 const cancelled = () => new ProviderError("cancelled", "Request cancelled.");
 
 export class WritingService {
-  private readonly cache = new Map<string, string>();
+  private readonly cache = new Map<string, Answer>();
   private readonly shared = new Map<string, Shared>();
   private readonly running = new Map<string, AbortController>();
   private cooldownUntil = 0;
@@ -53,6 +61,7 @@ export class WritingService {
   ) {}
 
   async run(job: WritingJob): Promise<WritingData> {
+    const started = this.now();
     if (job.automatic && this.now() < this.cooldownUntil)
       throw new ProviderError(
         "rate_limited",
@@ -80,15 +89,22 @@ export class WritingService {
       job.text,
     ]);
     const hit = this.cache.get(key);
-    if (hit !== undefined) return interpret(hit);
+    const meta = (model: string, cached: boolean) => ({
+      model,
+      ms: Math.max(0, this.now() - started),
+      cached,
+    });
+    if (hit !== undefined)
+      return { ...interpret(hit.text), meta: meta(hit.model, true) };
 
     const slot = `${job.owner}\n${job.requestId}`;
     const controller = new AbortController();
     this.running.set(slot, controller);
     const shared = this.shared.get(key) ?? this.start(key, job);
     shared.waiters++;
+    if (job.onText) shared.listeners.add(job.onText);
     try {
-      const raw = await Promise.race([
+      const answer = await Promise.race([
         shared.result,
         new Promise<never>((_resolve, reject) => {
           if (controller.signal.aborted) reject(cancelled());
@@ -98,15 +114,16 @@ export class WritingService {
         }),
       ]);
       // Interpreting first means unreadable output is never cached.
-      const data = interpret(raw);
+      const data = interpret(answer.text);
       if (job.remember) {
-        this.cache.set(key, raw);
+        this.cache.set(key, answer);
         if (this.cache.size > CACHE_LIMIT)
           this.cache.delete(this.cache.keys().next().value!);
       }
-      return data;
+      return { ...data, meta: meta(answer.model, false) };
     } finally {
       this.running.delete(slot);
+      if (job.onText) shared.listeners.delete(job.onText);
       // The network request stops only when nobody is waiting for it.
       if (--shared.waiters === 0) {
         shared.controller.abort();
@@ -117,6 +134,8 @@ export class WritingService {
 
   private start(key: string, job: WritingJob): Shared {
     const controller = new AbortController();
+    const listeners = new Set<(text: string) => void>();
+    const stream = job.onText && job.action !== "grammar";
     const result = (async () => {
       await this.reserveRequest(job.config.dailyRequestBudget);
       if (controller.signal.aborted) throw cancelled();
@@ -136,7 +155,14 @@ export class WritingService {
           "The selected provider is unavailable.",
         );
       try {
-        return (await provider.generate(request, controller.signal)).text;
+        const response = await provider.generate(
+          request,
+          controller.signal,
+          stream
+            ? (text) => listeners.forEach((listener) => listener(text))
+            : undefined,
+        );
+        return { text: response.text, model: response.modelId };
       } catch (error) {
         if (error instanceof ProviderError && error.code === "rate_limited")
           this.cooldownUntil = this.now() + COOLDOWN_MS;
@@ -144,7 +170,7 @@ export class WritingService {
       }
     })();
     result.catch(() => undefined);
-    const shared = { controller, waiters: 0, result };
+    const shared = { controller, waiters: 0, listeners, result };
     this.shared.set(key, shared);
     return shared;
   }

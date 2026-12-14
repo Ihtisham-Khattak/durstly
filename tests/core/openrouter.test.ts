@@ -299,3 +299,117 @@ describe("OpenRouter adapter", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("OpenRouter speed options", () => {
+  const request = {
+    modelId: "test/model:free",
+    system: "system",
+    prompt: "prompt",
+    freeOnly: true,
+  };
+  const thinking = (reasoning: unknown) => {
+    const list = model();
+    return { data: [{ ...list.data[0], reasoning }] };
+  };
+  const events = (lines: string[]) =>
+    new Response(lines.join("\n\n") + "\n\n", {
+      headers: { "Content-Type": "text/event-stream" },
+    });
+  const delta = (content: string, finish?: string) =>
+    `data: ${JSON.stringify({ model: "m", choices: [{ delta: { content }, finish_reason: finish }] })}`;
+  const sent = (fetcher: ReturnType<typeof vi.fn<typeof fetch>>, call = 1) =>
+    JSON.parse(String(fetcher.mock.calls[call]?.[1]?.body)) as Record<
+      string,
+      unknown
+    >;
+  const client = (...responses: Response[]) => {
+    const fetcher = vi.fn<typeof fetch>();
+    for (const response of responses) fetcher.mockResolvedValueOnce(response);
+    return {
+      fetcher,
+      provider: new OpenRouterProvider(async () => "sk-or-test-key", fetcher),
+    };
+  };
+
+  it("asks for the least thinking allowed and a low-latency host", async () => {
+    for (const [reasoning, effort] of [
+      [{ supported_efforts: null }, "none"],
+      [{ supported_efforts: null, mandatory: true }, "minimal"],
+      [{ supported_efforts: ["high", "low"] }, "low"],
+      [{ supported_efforts: ["high"] }, undefined],
+      [{}, undefined],
+    ] as const) {
+      const { fetcher, provider } = client(
+        json(thinking(reasoning)),
+        json(completion),
+      );
+      await provider.generate(request);
+      expect(sent(fetcher).reasoning).toEqual(effort && { effort });
+      expect(sent(fetcher).provider).toEqual({ sort: "latency" });
+      expect(sent(fetcher).stream).toBe(false);
+    }
+  });
+
+  it("drops the tuning fields when a model rejects them", async () => {
+    const { fetcher, provider } = client(
+      json(thinking({ supported_efforts: null })),
+      json({}, 400),
+      json(completion),
+    );
+    await provider.generate(request);
+    expect(sent(fetcher, 2)).not.toHaveProperty("reasoning");
+    expect(sent(fetcher, 2)).not.toHaveProperty("provider");
+  });
+
+  it("streams an answer, skipping keep-alive comments", async () => {
+    const { fetcher, provider } = client(
+      json(model()),
+      events([
+        ": OPENROUTER PROCESSING",
+        delta("Hello "),
+        delta("there", "stop"),
+        "data: [DONE]",
+      ]),
+    );
+    const seen: string[] = [];
+    const result = await provider.generate(request, undefined, (text) =>
+      seen.push(text),
+    );
+    expect(sent(fetcher).stream).toBe(true);
+    expect(seen).toEqual(["Hello ", "Hello there"]);
+    expect(result).toMatchObject({ text: "Hello there", modelId: "m" });
+  });
+
+  it("never returns a partial or failed stream", async () => {
+    for (const [lines, code] of [
+      [[delta("Hel")], "network"],
+      [[delta("Hel"), 'data: {"error":{"code":429}}'], "rate_limited"],
+      [[delta("Hel", "length")], "truncated"],
+      [["data: not json"], "invalid_response"],
+    ] as const) {
+      const { provider } = client(json(model()), events([...lines]));
+      await expect(
+        provider.generate(request, undefined, () => undefined),
+      ).rejects.toMatchObject({ code });
+    }
+  });
+
+  it("reuses a saved model list after a restart", async () => {
+    let saved: unknown;
+    const store = {
+      load: async () => saved,
+      save: async (value: unknown) => {
+        saved = value;
+      },
+    };
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(json(model()));
+    const start = () =>
+      new OpenRouterProvider(async () => "key", fetcher, 45_000, store);
+    await start().listModels();
+    expect(await start().listModels()).toHaveLength(1);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    fetcher.mockResolvedValueOnce(json(model()));
+    await start().listModels(undefined, 0);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+});

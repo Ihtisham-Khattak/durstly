@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { describeAnswer } from "../../platform/answer";
+import type { AnswerMeta } from "../../platform/messages";
 import type { ModelMetadata, ProviderConfig } from "@clearwrite/core";
 import { errorText, send } from "../state";
 import { Button, Field, Select, Status, TextInput, Toggle } from "../ui";
@@ -46,6 +48,7 @@ export function ProviderPage({ state, refresh, notify }: PageProps) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [connection, setConnection] = useState("");
+  const [speed, setSpeed] = useState("");
 
   const save = async (patch: Partial<ProviderConfig>) => {
     await send({
@@ -239,6 +242,34 @@ export function ProviderPage({ state, refresh, notify }: PageProps) {
         >
           {models.length ? "Refresh models" : "Load models"}
         </Button>
+        <div className="space-y-2">
+          <Button
+            variant="secondary"
+            disabled={busy || !state.key.present || !config.modelId}
+            onClick={() =>
+              void attempt(async () => {
+                await allowOpenRouter();
+                setSpeed("Timing the model…");
+                try {
+                  setSpeed(
+                    describeAnswer(
+                      await send<AnswerMeta>({ type: "provider:speed-test" }),
+                    ),
+                  );
+                } catch (reason) {
+                  setSpeed("");
+                  throw reason;
+                }
+              })
+            }
+          >
+            Test speed
+          </Button>
+          <p className={muted} role="status">
+            {speed ||
+              "Sends one short sample sentence, never your text. It counts as one request."}
+          </p>
+        </div>
         {models.length > 0 && (
           <>
             <div className="grid gap-3 sm:grid-cols-2">

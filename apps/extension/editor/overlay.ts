@@ -1,5 +1,10 @@
 import { diffText } from "@clearwrite/core/diff";
-import type { Suggestion, Theme, WritingAction } from "@clearwrite/core";
+import type {
+  BadgePosition,
+  Suggestion,
+  Theme,
+  WritingAction,
+} from "@clearwrite/core";
 import { overlayStyles } from "./overlay-styles";
 
 export interface Preview {
@@ -7,6 +12,8 @@ export interface Preview {
   text: string;
   warnings: string[];
   canApply: boolean;
+  /** Which model answered and how long it took. */
+  answer: string;
 }
 export interface PanelView {
   suggestions: Suggestion[];
@@ -19,6 +26,8 @@ export interface PanelView {
   aiAvailable: boolean;
   selectionLength: number;
   canUndo: boolean;
+  /** The bubble was dragged away from the field. */
+  moved: boolean;
   defaultTone: WritingAction;
   savedInstruction: string;
 }
@@ -40,6 +49,8 @@ export interface OverlayActions {
   copyPreview(): void;
   discardPreview(): void;
   openSettings(): void;
+  /** null returns the bubble to the corner of the text field. */
+  moveBadge(position: BadgePosition | null): void;
 }
 export interface Mark {
   rect: DOMRect;
@@ -61,6 +72,16 @@ const tools: [string, WritingAction][] = [
   ["Expand", "expand"],
 ];
 const PAGE_SIZE = 20;
+const BADGE = 30;
+const EDGE = 8;
+/** Pointer travel that turns a click into a drag. */
+const DRAG_THRESHOLD = 4;
+const KEY_STEP = 16;
+
+const clamp = (value: number, size: number, limit: number) =>
+  Math.max(EDGE, Math.min(value, limit - size - EDGE));
+/** Room the bubble can travel in; never zero, to keep divisions finite. */
+const span = (limit: number) => Math.max(1, limit - BADGE - 2 * EDGE);
 
 type Attributes = Record<string, string>;
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -91,6 +112,21 @@ export class Overlay {
   private announced = "";
   private signature = "";
   private anchor: DOMRect | undefined;
+  private badgePosition: BadgePosition | null = null;
+  /** A rewrite as it streams in; updated in place so buttons stay clickable. */
+  private readonly partial = el("div", { class: "preview" });
+  private drag:
+    | {
+        pointer: number;
+        startX: number;
+        startY: number;
+        left: number;
+        top: number;
+        moved: boolean;
+      }
+    | undefined;
+  /** A drag ends with a click event that must not toggle the panel. */
+  private dragged = false;
 
   constructor(private readonly actions: OverlayActions) {
     this.host.style.cssText =
@@ -98,9 +134,12 @@ export class Overlay {
     this.shadow = this.host.attachShadow({ mode: "closed" });
     this.shadow.append(el("style", {}, overlayStyles), this.root);
     this.root.append(this.marks, this.badge, this.panel);
-    this.badge.addEventListener("click", () =>
-      this.isOpen ? actions.close() : actions.open(),
-    );
+    this.badge.addEventListener("click", () => {
+      if (this.dragged) this.dragged = false;
+      else if (this.isOpen) actions.close();
+      else actions.open();
+    });
+    this.makeDraggable();
     // Clicking our controls must not move focus or selection off the editor.
     this.root.addEventListener("mousedown", (event) => {
       if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
@@ -112,6 +151,83 @@ export class Overlay {
         if (type === "keydown" && event.key === "Escape") actions.close();
       });
     document.documentElement.append(this.host);
+  }
+
+  private makeDraggable(): void {
+    const badge = this.badge;
+    badge.title = "Drag to move. Shift and arrow keys also move it.";
+    badge.addEventListener("pointerdown", (event) => {
+      this.dragged = false;
+      if (event.button !== 0) return;
+      const box = badge.getBoundingClientRect();
+      this.drag = {
+        pointer: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        left: box.left,
+        top: box.top,
+        moved: false,
+      };
+      badge.setPointerCapture(event.pointerId);
+    });
+    badge.addEventListener("pointermove", (event) => {
+      const drag = this.drag;
+      if (!drag || event.pointerId !== drag.pointer) return;
+      const dx = event.clientX - drag.startX;
+      const dy = event.clientY - drag.startY;
+      if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      drag.moved = true;
+      badge.dataset.dragging = "true";
+      this.badgePosition = this.toPosition(drag.left + dx, drag.top + dy);
+      this.place();
+    });
+    const end = (event: PointerEvent) => {
+      const drag = this.drag;
+      if (!drag || event.pointerId !== drag.pointer) return;
+      this.drag = undefined;
+      delete badge.dataset.dragging;
+      if (!drag.moved) return;
+      this.dragged = true;
+      this.actions.moveBadge(this.badgePosition);
+    };
+    badge.addEventListener("pointerup", end);
+    badge.addEventListener("pointercancel", end);
+    badge.addEventListener("keydown", (event) => {
+      const [dx, dy] =
+        {
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+          ArrowUp: [0, -1],
+          ArrowDown: [0, 1],
+        }[event.key] ?? [];
+      if (dx === undefined || dy === undefined || !event.shiftKey) return;
+      event.preventDefault();
+      const box = badge.getBoundingClientRect();
+      this.badgePosition = this.toPosition(
+        box.left + dx * KEY_STEP,
+        box.top + dy * KEY_STEP,
+      );
+      this.place();
+      this.actions.moveBadge(this.badgePosition);
+    });
+  }
+
+  private toPosition(left: number, top: number): BadgePosition {
+    const fraction = (value: number, limit: number) =>
+      Math.max(0, Math.min(1, (value - EDGE) / span(limit)));
+    return { x: fraction(left, innerWidth), y: fraction(top, innerHeight) };
+  }
+
+  setPartial(text: string): void {
+    this.partial.textContent = text;
+    this.place();
+  }
+
+  setBadgePosition(position: BadgePosition | null): void {
+    // A state update must not pull the bubble out from under the pointer.
+    if (this.drag) return;
+    this.badgePosition = position;
+    this.place();
   }
 
   get isOpen(): boolean {
@@ -167,21 +283,27 @@ export class Overlay {
 
   private place(): void {
     const anchor = this.anchor;
+    const chosen = this.badgePosition;
     if (!anchor) return;
-    const clamp = (value: number, size: number, limit: number) =>
-      Math.max(8, Math.min(value, limit - size - 8));
-    const left = clamp(anchor.right - 34, 30, innerWidth);
-    const top = clamp(anchor.bottom - 34, 30, innerHeight);
+    const left = chosen
+      ? EDGE + chosen.x * span(innerWidth)
+      : clamp(anchor.right - 34, BADGE, innerWidth);
+    const top = chosen
+      ? EDGE + chosen.y * span(innerHeight)
+      : clamp(anchor.bottom - 34, BADGE, innerHeight);
     this.badge.style.left = `${left}px`;
     this.badge.style.top = `${top}px`;
     if (!this.isOpen) return;
     const width = this.panel.offsetWidth;
     const height = this.panel.offsetHeight;
-    // Below the editor when it fits, otherwise above, otherwise clamped.
-    const below = anchor.bottom + 8;
-    const above = anchor.top - height - 8;
-    const y = below + height <= innerHeight - 8 ? below : above;
-    this.panel.style.left = `${clamp(anchor.right - width, width, innerWidth)}px`;
+    // The panel follows a moved bubble; otherwise it sits by the field.
+    const near = chosen
+      ? { top, bottom: top + BADGE, right: left + BADGE }
+      : anchor;
+    const below = near.bottom + 8;
+    const above = near.top - height - 8;
+    const y = below + height <= innerHeight - EDGE ? below : above;
+    this.panel.style.left = `${clamp(near.right - width, width, innerWidth)}px`;
     this.panel.style.top = `${clamp(y, height, innerHeight)}px`;
   }
 
@@ -306,6 +428,8 @@ export class Overlay {
     }
 
     const body: Node[] = [head, status];
+    if (!view.busy) this.partial.textContent = "";
+    else body.push(this.partial);
     if (view.preview) body.push(this.preview(view.preview, button));
     const list = el("div");
     if (!count) list.append(el("p", { class: "muted" }, "No suggestions."));
@@ -378,6 +502,12 @@ export class Overlay {
       footer.append(button("Fix all", "fix-all", () => this.actions.fixAll()));
     if (view.canUndo)
       footer.append(button("Undo", "undo", () => this.actions.undo()));
+    if (view.moved)
+      footer.append(
+        button("Reset bubble position", "reset-position", () =>
+          this.actions.moveBadge(null),
+        ),
+      );
     list.append(footer);
     body.push(list, ai);
     this.panel.replaceChildren(...body);
@@ -422,6 +552,8 @@ export class Overlay {
       el("h3", {}, "Rewrite preview"),
       text,
     );
+    if (preview.answer)
+      section.append(el("p", { class: "muted" }, preview.answer));
     for (const warning of preview.warnings)
       section.append(el("p", { class: "status" }, warning));
     if (!preview.canApply)

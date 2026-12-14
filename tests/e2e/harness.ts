@@ -37,6 +37,8 @@ export interface Extension {
   extensionPage(path: string): Promise<Page>;
   /** What the mocked model returns next. */
   reply(content: string): Promise<void>;
+  /** Makes the model stream its next answer in these parts. */
+  stream(parts: string[]): Promise<void>;
   completions(): Promise<{ text: string; model: string }[]>;
   setUpAi(config?: Record<string, unknown>): Promise<void>;
 }
@@ -46,6 +48,8 @@ function mockOpenRouter(): void {
     fetch: typeof fetch;
     __reply: string;
     __completions: { text: string; model: string }[];
+    /** When set, a streamed request answers in parts with a pause between. */
+    __parts: string[] | undefined;
   };
   const real = scope.fetch;
   scope.__reply = "";
@@ -86,6 +90,7 @@ function mockOpenRouter(): void {
     const body = JSON.parse(String(init?.body)) as {
       model: string;
       messages: { content: string }[];
+      stream: boolean;
     };
     scope.__completions.push({
       model: body.model,
@@ -94,6 +99,26 @@ function mockOpenRouter(): void {
         "",
       ),
     });
+    const parts = scope.__parts;
+    if (body.stream && parts) {
+      const event = (choice: unknown) =>
+        new TextEncoder().encode(
+          `data: ${JSON.stringify({ model: "test/stream", choices: [choice] })}\n\n`,
+        );
+      const stream = new ReadableStream({
+        async start(controller) {
+          for (const content of parts) {
+            controller.enqueue(event({ delta: { content } }));
+            await new Promise((resolve) => setTimeout(resolve, 700));
+          }
+          controller.enqueue(event({ delta: {}, finish_reason: "stop" }));
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    }
     return json({
       choices: [{ finish_reason: "stop", message: { content: scope.__reply } }],
     });
@@ -158,6 +183,11 @@ export const test = base.extend<{ extension: Extension }>({
         await worker.evaluate((value) => {
           (globalThis as unknown as { __reply: string }).__reply = value;
         }, content);
+      },
+      async stream(parts) {
+        await worker.evaluate((value) => {
+          (globalThis as unknown as { __parts: string[] }).__parts = value;
+        }, parts);
       },
       completions: () =>
         worker.evaluate(

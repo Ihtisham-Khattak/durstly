@@ -234,3 +234,33 @@ test("shortcut commands reach the focused editor", async ({ extension }) => {
   await send("fix-grammar");
   await expect(panel(page)).toContainText("Rewrite preview");
 });
+
+test("a rewrite appears as it streams, then shows who answered", async ({
+  extension,
+}) => {
+  await extension.setUpAi();
+  await extension.stream(["Please send ", "the report."]);
+  const page = await extension.open(`${GENERIC}/generic`);
+  await page.locator("#area").fill("send me report");
+  await badge(page).click();
+  await panel(page).getByRole("button", { name: "Professional" }).click();
+  await expect(panel(page)).toContainText("Please send");
+  await expect(panel(page)).toContainText("Waiting for the model");
+  await expect(panel(page)).toContainText("Rewrite preview");
+  await expect(panel(page)).toContainText(/Answered by test\/stream in \d/);
+  await panel(page).getByRole("button", { name: "Apply" }).click();
+  await expect(page.locator("#area")).toHaveValue("Please send the report.");
+});
+
+test("settings: the speed test sends only its own sample", async ({
+  extension,
+}) => {
+  await extension.setUpAi();
+  await extension.reply("Hi team, I have finished the report.");
+  const options = await extension.extensionPage("options.html#providers");
+  await options.getByRole("button", { name: "Test speed" }).click();
+  await expect(options.getByText(/Answered by .+ in \d/)).toBeVisible();
+  const sent = await extension.completions();
+  expect(sent).toHaveLength(1);
+  expect(sent[0]!.text).toContain("i has finished the report");
+});

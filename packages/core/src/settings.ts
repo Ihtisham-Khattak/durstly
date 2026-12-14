@@ -37,6 +37,13 @@ export type SiteSettings = z.infer<typeof SiteSettingsSchema>;
 const words = () =>
   z.array(z.string().max(200)).max(5_000).default([]).catch([]);
 
+/** Where the user dragged the bubble, as fractions of the free window space. */
+export const BadgePositionSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+});
+export type BadgePosition = z.infer<typeof BadgePositionSchema>;
+
 /** Each field falls back alone, so one bad value never resets the rest. */
 export const SettingsSchema = z.object({
   enabled: z.boolean().default(true).catch(true),
@@ -50,6 +57,8 @@ export const SettingsSchema = z.object({
   defaultTone: ToneSchema.default("professional").catch("professional"),
   customInstruction: z.string().max(1_000).default("").catch(""),
   theme: ThemeSchema.default("system").catch("system"),
+  /** null keeps the bubble at the corner of the text field. */
+  badgePosition: BadgePositionSchema.nullable().default(null).catch(null),
   siteSettings: z.record(z.string(), SiteSettingsSchema).default({}).catch({}),
 });
 export type Settings = z.infer<typeof SettingsSchema>;

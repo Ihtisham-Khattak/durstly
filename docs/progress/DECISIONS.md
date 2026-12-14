@@ -43,3 +43,31 @@ Use live OpenRouter model pricing metadata and require a `:free` model ID plus z
 ## 2026-12-13 — Cloud checking is opt-in and paragraph bounded
 
 Keep AI checks off by default. Require a disclosure acknowledgement, selected model, explicit OpenRouter host grant, and active site permission. Optional automatic checking sends only the active paragraph after a configurable debounce/minimum length and daily budget. Manual requests send only the active editor or selection required for the chosen operation.
+
+## Movable bubble (2026-12-14)
+
+- The user can drag the bubble, or move it with Shift+arrow keys. One position is
+  shared by all websites and stored in settings as fractions of the window, so it
+  stays on screen at any window size. Per-site positions were not built.
+- Once moved, the panel opens beside the bubble instead of beside the text field.
+  "Reset bubble position" (panel or Appearance settings) restores the default.
+- Web pages may send `badge:move`; it only accepts two numbers from 0 to 1 and
+  is allowed only on enabled sites. Private windows save it too, since it holds no
+  page data.
+- The bubble still appears only while a supported text field is in use.
+
+## Faster AI (2026-12-14)
+
+- Rewrites are streamed into the panel. Grammar checks are not: their answer is
+  JSON that is only usable once complete. A stream without a finish reason is
+  discarded, so partial text is never applied.
+- Requests ask for the lowest reasoning effort a model advertises (`low` for the
+  free router). This trades some depth for speed. If a model rejects a tuning
+  field, the request is retried once without any of them.
+- `provider.sort: "latency"` is sent for free models only. On paid models it
+  could choose a more expensive host than OpenRouter's default routing.
+- The model list is kept in session storage for one hour, so a service worker
+  restart no longer downloads it again. "Refresh models" always downloads.
+- The panel shows which model answered and the time taken. "Test speed" sends a
+  fixed sample sentence and counts against the daily limit.
+- Not measured against the live service: the real speed gain is unverified.

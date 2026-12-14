@@ -1,4 +1,5 @@
 import type { Suggestion, WritingAction } from "@clearwrite/core";
+import { describeAnswer } from "./answer";
 import { relocateSuggestions } from "@clearwrite/core/relocate";
 import {
   createEditorAdapter,
@@ -33,7 +34,13 @@ interface Editor {
   /** Paragraphs that must not be sent again by automatic checking. */
   seen: Set<string>;
   preview:
-    | { range: TextRange; original: string; text: string; warnings: string[] }
+    | {
+        range: TextRange;
+        original: string;
+        text: string;
+        warnings: string[];
+        answer: string;
+      }
     | undefined;
   requestId: string;
   autoRequestId: string;
@@ -113,6 +120,11 @@ export class EditorManager {
     const event = message as BackgroundEvent;
     if (event.type === "state:changed") void this.refresh();
     else if (event.type === "command") this.command(event.command);
+    else if (
+      event.type === "ai:progress" &&
+      event.requestId === this.current?.requestId
+    )
+      this.overlay?.setPartial(event.text);
   };
 
   private async refresh(): Promise<void> {
@@ -125,6 +137,7 @@ export class EditorManager {
     }
     this.activate();
     this.overlay?.setTheme(this.state.preferences.theme);
+    this.overlay?.setBadgePosition(this.state.preferences.badgePosition);
     if (!this.state.ai.available) this.cancelRequests();
     // Word lists, rules or dictionary may have changed.
     if (this.current) {
@@ -249,6 +262,7 @@ export class EditorManager {
   private createOverlay(): Overlay {
     const overlay = new Overlay(this.actions);
     overlay.setTheme(this.state?.preferences.theme ?? "system");
+    overlay.setBadgePosition(this.state?.preferences.badgePosition ?? null);
     return overlay;
   }
 
@@ -487,6 +501,7 @@ export class EditorManager {
         original: preview.original,
         text: preview.text,
         warnings: preview.warnings,
+        answer: preview.answer,
         canApply: adapter.canApply(
           editsFor(preview.range.start, preview.original, preview.text),
         ),
@@ -496,6 +511,7 @@ export class EditorManager {
       aiAvailable: this.state.ai.available,
       selectionLength: selection.end - selection.start,
       canUndo: adapter.canUndo(),
+      moved: this.state.preferences.badgePosition !== null,
       defaultTone: this.state.preferences.defaultTone,
       savedInstruction: this.state.preferences.customInstruction,
     });
@@ -571,6 +587,8 @@ export class EditorManager {
     if (editor.requestId !== requestId) return;
     editor.requestId = "";
     this.sync(editor);
+    const answer =
+      reply.ok && reply.data.meta ? describeAnswer(reply.data.meta) : "";
     if (!reply.ok) this.status = reply.error;
     else if (editor.revision !== revision)
       this.status =
@@ -578,17 +596,19 @@ export class EditorManager {
     else if (action === "grammar") {
       const found = reply.data.suggestions ?? [];
       this.addAi(editor, found, range.start, range);
-      this.status = found.length
+      const result = found.length
         ? `AI found ${found.length} suggestion${found.length === 1 ? "" : "s"}.`
         : "AI found nothing to change.";
+      this.status = `${result} ${answer}`.trim();
     } else if (reply.data.text === original)
-      this.status = "The model suggested no changes.";
+      this.status = `The model suggested no changes. ${answer}`.trim();
     else if (reply.data.text !== undefined)
       editor.preview = {
         range,
         original,
         text: reply.data.text,
         warnings: reply.data.warnings ?? [],
+        answer,
       };
     this.render();
   }
@@ -748,6 +768,13 @@ export class EditorManager {
       this.render();
     },
     openSettings: () => void this.send({ type: "options:open" }),
+    moveBadge: (position) => {
+      if (!this.state) return;
+      this.state.preferences.badgePosition = position;
+      this.overlay?.setBadgePosition(position);
+      this.render();
+      void this.send({ type: "badge:move", position });
+    },
   };
 
   private remember(

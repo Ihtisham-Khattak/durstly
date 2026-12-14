@@ -19,16 +19,26 @@ import { OpenRouterProvider } from "../providers/openrouter";
 z.config({ jitless: true });
 
 export default defineBackground(() => {
-  const provider = new OpenRouterProvider(async () => {
-    const local = (await chrome.storage.local.get(KEYS.localKey))[
-      KEYS.localKey
-    ];
-    if (typeof local === "string") return local;
-    const session = (await chrome.storage.session.get(KEYS.sessionKey))[
-      KEYS.sessionKey
-    ];
-    return typeof session === "string" ? session : undefined;
-  });
+  const provider = new OpenRouterProvider(
+    async () => {
+      const local = (await chrome.storage.local.get(KEYS.localKey))[
+        KEYS.localKey
+      ];
+      if (typeof local === "string") return local;
+      const session = (await chrome.storage.session.get(KEYS.sessionKey))[
+        KEYS.sessionKey
+      ];
+      return typeof session === "string" ? session : undefined;
+    },
+    undefined,
+    undefined,
+    {
+      load: async () =>
+        (await chrome.storage.session.get(KEYS.catalog))[KEYS.catalog],
+      save: (catalog) =>
+        chrome.storage.session.set({ [KEYS.catalog]: catalog }),
+    },
+  );
 
   registerProvider(provider);
 
@@ -76,6 +86,10 @@ export default defineBackground(() => {
       dic: await file(`dictionaries/${variety}.dic`),
     })),
     openOptions: () => chrome.runtime.openOptionsPage(),
+    progress: (tabId, event) =>
+      void chrome.tabs
+        .sendMessage(tabId, event, { frameId: 0 })
+        .catch(() => undefined),
   });
 
   // Defence in depth: content scripts never read storage themselves.

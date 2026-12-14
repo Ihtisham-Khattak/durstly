@@ -1,4 +1,5 @@
 import {
+  BadgePositionSchema,
   ProviderConfigSchema,
   WritingActionSchema,
   type ProviderConfig,
@@ -20,6 +21,10 @@ export const RequestSchema = z.discriminatedUnion("type", [
     word: z.string().min(1).max(100),
   }),
   z.object({ type: z.literal("rules:disable"), ruleId: z.string().max(60) }),
+  z.object({
+    type: z.literal("badge:move"),
+    position: BadgePositionSchema.nullable(),
+  }),
   z.object({
     type: z.literal("local:analyze"),
     text: z.string().max(50_000),
@@ -51,6 +56,7 @@ export const RequestSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("provider:test") }),
   z.object({ type: z.literal("provider:models") }),
+  z.object({ type: z.literal("provider:speed-test") }),
   z.object({ type: z.literal("data:clear") }),
 ]);
 export type Request = z.infer<typeof RequestSchema>;
@@ -74,6 +80,7 @@ export interface PageState {
     | "defaultTone"
     | "customInstruction"
     | "theme"
+    | "badgePosition"
   >;
   ai: {
     available: boolean;
@@ -89,7 +96,15 @@ export type Reply<T = unknown> =
 export interface AnalyzeData {
   suggestions: Suggestion[];
 }
+export interface AnswerMeta {
+  /** The model that answered, which a router chooses per request. */
+  model: string;
+  ms: number;
+  /** Served from memory without a request. */
+  cached: boolean;
+}
 export interface WritingData {
+  meta?: AnswerMeta;
   suggestions?: Suggestion[];
   text?: string;
   warnings?: string[];
@@ -101,4 +116,6 @@ export type Command =
   | "rephrase-selection"
   | "dismiss-suggestion";
 export type BackgroundEvent =
-  { type: "state:changed" } | { type: "command"; command: Command };
+  | { type: "state:changed" }
+  | { type: "command"; command: Command }
+  | { type: "ai:progress"; requestId: string; text: string };

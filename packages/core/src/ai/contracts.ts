@@ -28,6 +28,14 @@ export const ModelMetadataSchema = z
       streaming: z.boolean(),
       textInput: z.boolean(),
     }),
+    /** Present for models that "think" before answering. */
+    reasoning: z
+      .object({
+        mandatory: z.boolean(),
+        /** null accepts any effort; absent means effort cannot be chosen. */
+        efforts: z.array(z.string()).nullable().optional(),
+      })
+      .optional(),
   })
   .strict();
 export type ModelMetadata = z.infer<typeof ModelMetadataSchema>;
@@ -56,13 +64,16 @@ export const GenerationResponseSchema = z.object({
 export type GenerationResponse = z.infer<typeof GenerationResponseSchema>;
 export interface AiProvider {
   readonly id: z.infer<typeof ProviderIdSchema>;
-  listModels(signal?: AbortSignal): Promise<ModelMetadata[]>;
+  /** maxAgeMs 0 downloads the list again. */
+  listModels(signal?: AbortSignal, maxAgeMs?: number): Promise<ModelMetadata[]>;
   testConnection(
     signal?: AbortSignal,
   ): Promise<{ label?: string; remainingCredits?: number }>;
+  /** With onText the answer is streamed: each call holds all text so far. */
   generate(
     request: GenerationRequest,
     signal?: AbortSignal,
+    onText?: (text: string) => void,
   ): Promise<GenerationResponse>;
 }
 export type ProviderErrorCode =

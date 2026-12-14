@@ -4,6 +4,7 @@ export const KEYS = {
   settings: "clearwrite.settings",
   ai: "clearwrite.ai",
   budget: "clearwrite.aiBudget",
+  catalog: "clearwrite.modelCatalog",
   localKey: "clearwrite.openrouterKey",
   sessionKey: "clearwrite.openrouterSessionKey",
 } as const;
